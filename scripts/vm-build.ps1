@@ -40,10 +40,19 @@ Start-Process -Wait -FilePath $mb -ArgumentList "/S"
 
 Step "5/5 Build + package (tens of minutes to hours)"
 $start = Get-Date
-# Run the whole pipeline inside MozillaBuild's bash. If 'start-shell.bat -c' is
-# unsupported on this MozillaBuild, use the bundled bash instead:
-#   & "C:\mozilla-build\msys2\usr\bin\bash.exe" -l -c "cd /c/cb && build/scripts/fetch-source.sh && ..."
-& "C:\mozilla-build\start-shell.bat" -c "cd /c/cb && build/scripts/fetch-source.sh && build/scripts/apply-patches.sh && build/scripts/build.sh && build/scripts/package.sh"
+# Call MozillaBuild's bash directly. (start-shell.bat opens an interactive shell
+# that ignores -c and exits without running anything.)
+$bash = @("C:\mozilla-build\msys2\usr\bin\bash.exe", "C:\mozilla-build\msys\bin\bash.exe") |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $bash) { throw "MozillaBuild bash not found - did step 4 install it?" }
+$env:MOZILLABUILD = "C:\mozilla-build\"
+$env:MSYS2_PATH_TYPE = "inherit"
+$env:CHERE_INVOKING = "1"
+git config --global core.autocrlf false
+git config --global core.longpaths true
+$script = 'set -euxo pipefail; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
+& $bash -l -c $script
+if ($LASTEXITCODE -ne 0) { throw "build pipeline failed (exit $LASTEXITCODE) - see the output above" }
 $mins = [int]((Get-Date) - $start).TotalMinutes
 
 Step "Result"

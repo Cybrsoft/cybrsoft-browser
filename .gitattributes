@@ -1,0 +1,7 @@
+# Keep LF line endings everywhere — bash scripts break with CRLF when checked
+# out on Windows (the build runs them in MozillaBuild's bash).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.xpi binary
+*.mar binary

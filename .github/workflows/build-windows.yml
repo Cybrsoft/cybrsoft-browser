@@ -57,8 +57,16 @@ jobs:
     # Sizes: blacksmith-{2,4,8,16,32}vcpu-windows-2025 — bigger = faster but
     # burns free minutes faster.
     runs-on: blacksmith-8vcpu-windows-2025
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
+      # Must run BEFORE checkout: keep LF line endings (bash scripts break on
+      # CRLF) and allow Firefox's long paths.
+      - name: Git settings for a huge tree
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+
       - uses: actions/checkout@v4
 
       # Firefox will not build under a path with spaces — use a short root.
@@ -75,7 +83,12 @@ jobs:
           $url = "https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
           Invoke-WebRequest -Uri $url -OutFile mozbuild.exe
           Start-Process -Wait -FilePath .\mozbuild.exe -ArgumentList "/S"
-          echo "MozillaBuild installed to C:\mozilla-build"
+          Get-ChildItem C:\mozilla-build | Select-Object -ExpandProperty Name
+          $bash = @("C:\mozilla-build\msys2\usr\bin\bash.exe", "C:\mozilla-build\msys\bin\bash.exe") |
+                  Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $bash) { throw "MozillaBuild install failed: no bash found under C:\mozilla-build" }
+          "MOZBUILD_BASH=$bash" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "MozillaBuild bash: $bash"
 
       - name: Record start time + disk
         shell: bash
@@ -83,27 +96,44 @@ jobs:
           echo "BUILD_START=$(date +%s)" >> "$GITHUB_ENV"
           echo "=== disk before ==="; df -h || true
 
+      # Call MozillaBuild's bash directly (start-shell.bat opens an interactive
+      # shell that exits immediately in CI and runs nothing). set -x echoes every
+      # command so a failure points at the exact line.
       - name: Fetch + patch + build + package
-        shell: cmd
-        # Run the whole pipeline inside the MozillaBuild bash (provides
-        # python/make and the right shell for mach). Single line: cmd does not
-        # support '\' line continuation. If start-shell.bat -c is unsupported on
-        # this MozillaBuild, the fallback is to call its bundled bash directly:
-        #   C:\mozilla-build\msys2\usr\bin\bash.exe -l -c "..."
-        run: C:\mozilla-build\start-shell.bat -c "cd /c/cb && build/scripts/fetch-source.sh && build/scripts/apply-patches.sh && build/scripts/build.sh && build/scripts/package.sh"
+        shell: pwsh
+        env:
+          MOZILLABUILD: C:\mozilla-build\
+          MSYS2_PATH_TYPE: inherit
+          CHERE_INVOKING: "1"
+        run: |
+          $script = 'set -euxo pipefail; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; command -v python3 git curl tar xz sha256sum || true; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
+          & $env:MOZBUILD_BASH -l -c $script
+          if ($LASTEXITCODE -ne 0) { throw "build pipeline failed (exit $LASTEXITCODE) — see the log above" }
 
       - name: Report build time + disk
         if: always()
         shell: bash
         run: |
           end=$(date +%s)
-          echo "=== BUILD TIME: $(( (end - BUILD_START) / 60 )) min ==="
+          echo "=== BUILD TIME: $(( (end - ${BUILD_START:-end}) / 60 )) min ==="
           echo "=== disk after ==="; df -h || true
+
+      # Never report success unless a package actually exists.
+      - name: Verify a package was produced
+        shell: pwsh
+        run: |
+          $found = Get-ChildItem C:\cb\engine -Directory -Filter "obj-*" -ErrorAction SilentlyContinue |
+                   ForEach-Object { Get-ChildItem (Join-Path $_.FullName "dist") -Recurse -Include *.zip, *.exe -ErrorAction SilentlyContinue } |
+                   Where-Object { $_.FullName -notmatch '\\dist\\bin\\' }
+          if (-not $found) { throw "No package under engine/obj-*/dist — the build produced no output" }
+          $found | ForEach-Object { "{0}  ({1:N0} MB)" -f $_.FullName, ($_.Length / 1MB) }
 
       - name: Upload installer
         if: ${{ inputs.upload_installer }}
         uses: actions/upload-artifact@v4
         with:
           name: cybrsoft-browser-windows
-          path: C:/cb/engine/obj-*/dist/install/**/*
-          if-no-files-found: warn
+          path: |
+            C:/cb/engine/obj-*/dist/*.zip
+            C:/cb/engine/obj-*/dist/install/**/*.exe
+          if-no-files-found: error
