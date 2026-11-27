@@ -10,11 +10,8 @@
 # Each entry is a path under patches/ relative to this file. Blank lines and
 # lines starting with # are ignored.
 #
-# No source patches are committed yet — Phase 2 adds them against the real
-# engine tree (branding strings, chrome CSS injection) once fetch-source.sh has
-# pulled Firefox 153esr. Until then, the telemetry/privacy work is done entirely
-# via the pref + autoconfig overlays, which need no patching.
-#
-# Example (added later):
-# 0001-branding-strings.patch
-# 0002-inject-cybrsoft-chrome-css.patch
+# Patches are generated against Firefox 153.7.0esr and verified with
+# `git apply --check` against the pinned upstream file before committing.
+
+# MOZ_APP_VENDOR=Mozilla is hard-implied upstream; branding can't override it.
+0001-app-vendor-cybrsoft.patch

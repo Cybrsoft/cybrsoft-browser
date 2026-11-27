@@ -17,9 +17,13 @@ log "1) config loads and derives source URL"
 check "CB_FIREFOX_VERSION set"      '[ -n "${CB_FIREFOX_VERSION}" ]'
 check "source URL ends in .tar.xz"  'case "${CB_SOURCE_URL}" in *.source.tar.xz) true;; *) false;; esac'
 
-log "2) series parsing skips comments/blanks"
-N="$(read_series | wc -l | tr -d " ")"
-check "series currently lists 0 active patches" '[ "${N}" = "0" ]'
+log "2) series parsing skips comments/blanks; every listed patch exists"
+check "series has no comment/blank entries" '! read_series | grep -qE "^\s*(#|$)"'
+missing=0
+while IFS= read -r p; do [ -z "$p" ] && continue; [ -f "${CB_PATCHES_ABS}/$p" ] || { warn "missing: $p"; missing=1; }; done <<EOF2
+$(read_series)
+EOF2
+check "all series entries exist under patches/" '[ "${missing}" = "0" ]'
 
 log "3) patch conflict detection on a synthetic tree"
 SB="${CB_ROOT}/.cache/selftest"; rm -rf "${SB}"; mkdir -p "${SB}"

@@ -1,0 +1,24 @@
+Subject: [PATCH] branding: set application vendor to Cybrsoft
+
+Firefox's browser/moz.configure hard-implies MOZ_APP_VENDOR="Mozilla". The
+vendor feeds application.ini's Vendor field, the Windows profile location
+(%APPDATA%\<Vendor>\<AppBasename>) and registry keys. It cannot be overridden
+from branding/configure.sh (an explicit value conflicts with imply_option), so
+this one-line patch is the minimal way to stop the build claiming to be Mozilla.
+
+MOZ_APP_ID is deliberately left as Firefox's id: WebExtension compatibility
+checks key off it.
+
+diff --git a/browser/moz.configure b/browser/moz.configure
+index 3ea3d88..5c2f2ce 100644
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -11,7 +11,7 @@ imply_option("MOZ_NORMANDY", True)
+ imply_option("MOZ_PROFILE_MIGRATOR", True)
+ 
+ 
+-imply_option("MOZ_APP_VENDOR", "Mozilla")
++imply_option("MOZ_APP_VENDOR", "Cybrsoft")
+ imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
+ # Include the DevTools client, not just the server (which is the default)
+ imply_option("MOZ_DEVTOOLS", "all")

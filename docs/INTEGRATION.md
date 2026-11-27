@@ -14,10 +14,10 @@ distribution.
 | Repo asset | How it integrates | Mechanism |
 |-----------|-------------------|-----------|
 | `config/cybrsoft.conf` | drives fetch/build scripts | tooling (already wired) |
-| `prefs/cybrsoft.js` | default prefs | **copy** → `browser/app/profile/cybrsoft.js`, loaded at startup |
+| `prefs/cybrsoft.js` | default prefs | ✅ appended to the branding prefs (`firefox-branding.js`) by `install-branding.sh`, so loaded as defaults |
 | `prefs/profiles/*.js` | privacy-profile bundles | packaged as resources; applied by the Settings/onboarding chrome JS when a profile is selected |
-| `autoconfig/cybrsoft.cfg` + `local-settings.js` | locked prefs | **copy** next to the binary (`defaults/pref/` + app dir) |
-| `branding/cybrsoft/` | product identity | `--with-branding` (already in `mozconfig.windows`); **copy** into `browser/branding/cybrsoft/` |
+| `autoconfig/cybrsoft.cfg` + `local-settings.js` | locked prefs | ⚠️ NOT wired yet — needs a package-manifest patch to ship `cybrsoft.cfg` in the app dir + `defaults/pref/local-settings.js` |
+| `branding/cybrsoft/` | product identity | `--with-branding` (in `mozconfig.windows`); installed by `build/scripts/install-branding.sh` (unofficial base + our overlay) |
 | `theme/cybrsoft/tokens.css` + `userChrome.css` | chrome theme | ship into profile `chrome/` with legacy stylesheets pref **or** a **patch** loading it as a built-in stylesheet (preferred — no per-profile setup) |
 | `pages/newtab/` | `about:cybrsoft-home` (new tab) | **patch**: register the `about:` page + set `browser.newtabpage` to it |
 | `pages/onboarding/` | first-run page | **patch**: register `about:cybrsoft-welcome`; shown on first run |

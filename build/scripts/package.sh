@@ -14,5 +14,5 @@ cd "${CB_ENGINE_ABS}"
 
 log "Packaging installer"
 ./mach package
-./mach repackage installer || warn "installer repackage step may need NSIS config"
+./mach build installer || warn "NSIS installer step failed — the .zip package above is still produced"
 ok "package built under engine/obj-*/dist/ — sign before distribution (see docs, blocker B2)"

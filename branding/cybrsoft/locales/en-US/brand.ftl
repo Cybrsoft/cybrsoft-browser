@@ -4,6 +4,7 @@
 
 -brand-shorter-name = Cybrsoft
 -brand-short-name = Cybrsoft Browser
+-brand-shortcut-name = Cybrsoft Browser
 -brand-full-name = Cybrsoft Browser
 -brand-product-name = Cybrsoft Browser
 -vendor-short-name = Cybrsoft

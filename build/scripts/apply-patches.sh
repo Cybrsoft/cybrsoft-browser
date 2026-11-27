@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Apply the Cybrsoft patch queue + overlay files onto engine/.
+# Apply the Cybrsoft patch queue + branding/pref overlay onto engine/.
 #
 # Usage: build/scripts/apply-patches.sh [--check]
 #   --check   dry-run: report which patches apply cleanly, change nothing
 #
 # Order:
 #   1. source patches from patches/series (via `git apply`)
-#   2. copy pref overlays + autoconfig + branding into the tree
+#   2. install branding (with our default prefs) via install-branding.sh
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
@@ -34,17 +34,14 @@ $(read_series)
 EOF
 
 if [ "${CHECK}" -eq 0 ] && [ "${fail}" -eq 0 ]; then
-  log "Copying overlay files (prefs, autoconfig, branding)"
-  # Default prefs -> browser/app/profile/cybrsoft.js (sourced at startup)
-  if [ -f "${CB_ROOT}/${CB_PREFS_DIR}/cybrsoft.js" ]; then
-    cp "${CB_ROOT}/${CB_PREFS_DIR}/cybrsoft.js" \
-       "${CB_ENGINE_ABS}/browser/app/profile/cybrsoft.js"
-  fi
-  # Autoconfig (locked prefs) -> shipped next to the binary
-  if [ -d "${CB_ROOT}/${CB_AUTOCONFIG_DIR}" ]; then
-    cp "${CB_ROOT}/${CB_AUTOCONFIG_DIR}/local-settings.js" \
-       "${CB_ENGINE_ABS}/browser/app/profile/channel-prefs.d/" 2>/dev/null || true
-  fi
+  log "Installing overlay (branding + default prefs)"
+  # Branding dir (browser/branding/cybrsoft). Our privacy defaults from
+  # prefs/cybrsoft.js are appended to the branding prefs, which Firefox loads
+  # as default prefs — so they are active in the build with no source patch.
+  "${CB_SCRIPT_DIR}/install-branding.sh" "${CB_ENGINE_ABS}"
+  # NOT YET WIRED: autoconfig/ (locked prefs). Needs cybrsoft.cfg shipped in
+  # the install dir + defaults/pref/autoconfig.js via the package manifest
+  # (a source patch). Tracked in docs/INTEGRATION.md.
   ok "overlays copied"
 fi
 

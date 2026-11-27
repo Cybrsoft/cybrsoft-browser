@@ -2,11 +2,18 @@
 
 This directory is fed to the Firefox build via
 `--with-branding=browser/branding/cybrsoft` (see `build/mozconfig.windows`).
-`apply-patches.sh` copies it into the engine tree at
-`browser/branding/cybrsoft/` before building.
 
-Firefox's branding mechanism expects a specific set of files. We mirror the
-layout of upstream's `browser/branding/unofficial` and replace the assets.
+Firefox's branding mechanism expects a complete set of files (moz.build,
+jar.mn, icons, installer strings, prefs). `build/scripts/install-branding.sh`
+(run by `apply-patches.sh`) builds that set: it copies upstream's
+`browser/branding/unofficial` — the set Mozilla ships for non-official builds —
+to `browser/branding/cybrsoft` and overlays the files here on top. It fails the
+build if any "Firefox"/"Mozilla"/"Nightly" product name survives in the brand
+strings. Our `prefs/cybrsoft.js` privacy defaults are appended to the branding
+prefs so they are active in the build.
+
+The vendor name (profile folder, registry, application.ini) can't be set from
+`configure.sh`; it comes from `patches/0001-app-vendor-cybrsoft.patch`.
 
 ## Required contents (to be produced in Phase 3)
 | File | Purpose | Status |
@@ -14,8 +21,8 @@ layout of upstream's `browser/branding/unofficial` and replace the assets.
 | `configure.sh` | Sets `MOZ_APP_DISPLAYNAME="Cybrsoft Browser"`, vendor, ids | ✅ done |
 | `pref/firefox-branding.js` | Branding-scoped prefs (update URL, homepage) | ✅ done |
 | `locales/en-US/brand.ftl` | "Cybrsoft Browser" / "Cybrsoft" strings + trademark note | ✅ done |
-| `branding.nsi` | Windows installer branding strings | TODO |
-| `default16/32/48/64/128.png`, `firefox.ico`, `document.ico` | App + document icons (Cobal identity) | TODO — **needs brand assets** |
+| `branding.nsi` | Windows installer branding strings | ✅ generated (names, company, links rewritten by install-branding.sh) |
+| `default16/32/48/64/128.png`, `firefox.ico`, `document.ico` | App + document icons (Cobal identity) | ⚠️ upstream *unofficial* placeholders — **needs real brand assets before any public release** |
 | `content/about-logo*.png`, wordmark | About page / wordmark | TODO — needs brand assets |
 | `VisualElements_*.png` + manifest | Windows tile assets | TODO |
 
