@@ -75,7 +75,35 @@ single measurement replaces every estimate above and tells us the true per-build
 cost. Everything in this repo (`fetch-source.sh` → `apply-patches.sh` →
 `build.sh` → `package.sh`) is ready to drive it.
 
-## Decision: cloud VM on free credits (2026-11-27, superseded WarpBuild)
+## Decision: Blacksmith runner (current)
+Constraints from the owner: **no credit card**, and **no multi-week account
+review**. That rules out cloud VMs (Azure/GCP/AWS all require a card even for
+free credits), GitHub larger runners (billing), and WarpBuild (review stalled 2+
+weeks).
+
+**Blacksmith** fits: free tier with **no credit card**, **3,000 free
+minutes/month** (Windows counts double), **Windows runners (public beta)** with
+**130 GB disk on every size**, and onboarding is installing its GitHub App on an
+organization (the Cybrsoft org qualifies). Sources: blacksmith.sh/pricing,
+docs.blacksmith.sh/blacksmith-runners/overview.
+
+`.github/workflows/build-windows.yml` now targets `blacksmith-8vcpu-windows-2025`
+(8 vCPU / 28 GB / 130 GB). Budget: roughly ~6 h/month of 8-vCPU Windows from the
+free minutes — a few builds/month, enough for the ~monthly ESR cadence.
+
+Caveats: Windows is beta; whether signup has any review step is unconfirmed (it
+should be instant); usage past the free allowance may be billed — watch the
+usage page. Fallback if Blacksmith doesn't work out: local build on the owner's
+PC with an external drive (free, no account).
+
+### One-time setup (owner)
+1. Sign up at <https://blacksmith.sh> with GitHub (free tier, no card).
+2. Install the Blacksmith GitHub App on the **Cybrsoft** org, granting access to
+   `cybrsoft-browser`.
+3. GitHub → **Actions** → **build-windows** → **Run workflow**. The first run is
+   the measurement/debug run — send the log.
+
+## Earlier decision: cloud VM on free credits (dropped — requires a credit card)
 **WarpBuild was abandoned** — its new-account review stalled for 2+ weeks (and it
 required LinkedIn to fast-track), so it never provisioned a runner. Most
 third-party runner services have the same anti-abuse review, so switching to
@@ -91,7 +119,7 @@ is available); the VM path is the active route to the first build.
 ### Earlier WarpBuild notes (kept for reference)
 `.github/workflows/build-windows.yml` was wired for a WarpBuild 8-vCPU runner.
 
-### One-time setup (owner)
+### WarpBuild one-time setup (historical)
 1. Create a **WarpBuild account** at <https://warpbuild.com> (free starter credits).
 2. Install the **WarpBuild GitHub App** on `Cybrsoft/cybrsoft-browser`.
 3. In WarpBuild, confirm a Windows runner matching the workflow label
@@ -105,5 +133,5 @@ and (b) print the **real build time + disk** (the workflow logs both), replacing
 the estimates in this doc. Expect to iterate once or twice; that's normal.
 
 ## Status
-WarpBuild selected; `build-windows.yml` wired. Awaiting owner's WarpBuild
-account + GitHub App install, then the first (measurement) run.
+Blacksmith selected; `build-windows.yml` wired. Awaiting owner's Blacksmith
+signup + GitHub App install on the Cybrsoft org, then the first (measurement) run.

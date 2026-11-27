@@ -1,21 +1,25 @@
-# Cybrsoft Browser — Windows build (WarpBuild runner)
+# Cybrsoft Browser — Windows build (Blacksmith runner)
 #
 # Produces a real Cybrsoft Browser build + installer from pinned Firefox ESR.
-# Runs on a WarpBuild Windows runner (big disk for the ~40 GB Firefox tree;
-# GitHub's free 14 GB runner can't do it — see docs/BUILD_INFRA.md).
+# Runs on a Blacksmith Windows runner: 130 GB disk on every size (the ~40 GB
+# Firefox tree fits), free monthly minutes, no credit card. GitHub's free 14 GB
+# runner can't do it — see docs/BUILD_INFRA.md.
 #
 # STATUS: first-iteration workflow. A Windows Firefox CI build almost always
 # needs a tweak or two on the first run — treat the FIRST run as the
 # measurement/debug run: it reports real build time + disk so estimates become
 # facts, and surfaces any toolchain step that needs adjusting. Gated behind
-# manual dispatch so it never runs by surprise (and never bills) until you ask.
+# manual dispatch so it never runs by surprise until you ask.
 #
 # PREREQUISITES (one-time, on your side):
-#   1. Create a WarpBuild account (warpbuild.com) — includes free starter credits.
-#   2. Install the WarpBuild GitHub App on Cybrsoft/cybrsoft-browser.
-#   3. Confirm the runner label below matches a Windows runner in your WarpBuild
-#      dashboard (default here: 8 vCPU). Then run this workflow from the Actions
-#      tab ("Run workflow").
+#   1. Sign up at blacksmith.sh with GitHub (free tier, no credit card).
+#   2. Install the Blacksmith GitHub App on the Cybrsoft org, with access to
+#      cybrsoft-browser.
+#   3. Run this workflow from the Actions tab ("Run workflow").
+#
+# FREE-MINUTE BUDGET: 3,000 free min/month; Windows counts double, and larger
+# runners use minutes faster. Roughly ~6 h/month of 8-vCPU Windows — enough for
+# a few builds. Watch Blacksmith's usage page.
 
 name: build-windows
 on:
@@ -49,8 +53,10 @@ jobs:
 
   build:
     needs: pre
-    # WarpBuild Windows runner (8 vCPU). Change the size here if you pick another.
-    runs-on: warp-windows-latest-x64-8x
+    # Blacksmith Windows runner (8 vCPU / 28 GB RAM / 130 GB disk, public beta).
+    # Sizes: blacksmith-{2,4,8,16,32}vcpu-windows-2025 — bigger = faster but
+    # burns free minutes faster.
+    runs-on: blacksmith-8vcpu-windows-2025
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
