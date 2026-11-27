@@ -38,7 +38,7 @@ pipeline. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — technical architecture
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) — plan & living status
 - [`docs/INTEGRATION.md`](docs/INTEGRATION.md) — how each asset wires into a build
-- [`docs/FORK_TOOLING.md`](docs/FORK_TOOLING.md) · [`docs/REBASE.md`](docs/REBASE.md) · [`docs/BUILD.md`](docs/BUILD.md) · [`docs/BUILD_INFRA.md`](docs/BUILD_INFRA.md)
+- [`docs/FORK_TOOLING.md`](docs/FORK_TOOLING.md) · [`docs/REBASE.md`](docs/REBASE.md) · [`docs/BUILD.md`](docs/BUILD.md) · [`docs/BUILD_INFRA.md`](docs/BUILD_INFRA.md) · [`docs/BUILD_CLOUD_VM.md`](docs/BUILD_CLOUD_VM.md)
 - [`docs/PRIVACY_PROFILES.md`](docs/PRIVACY_PROFILES.md) · [`docs/BACKUP_FORMAT.md`](docs/BACKUP_FORMAT.md) · [`docs/KEYBOARD_SHORTCUTS.md`](docs/KEYBOARD_SHORTCUTS.md) · [`docs/DESIGN_TOKENS.md`](docs/DESIGN_TOKENS.md)
 - [`docs/decisions/`](docs/decisions/) — architecture decision records
 

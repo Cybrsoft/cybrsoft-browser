@@ -75,10 +75,21 @@ single measurement replaces every estimate above and tells us the true per-build
 cost. Everything in this repo (`fetch-source.sh` → `apply-patches.sh` →
 `build.sh` → `package.sh`) is ready to drive it.
 
-## Decision: WarpBuild (2026-11-18)
-Chosen for the first build: a WarpBuild Windows runner — cheapest per minute, no
-GitHub plan upgrade, and free starter credits to measure build #1 at ~$0.
-`.github/workflows/build-windows.yml` is wired for it (8 vCPU label).
+## Decision: cloud VM on free credits (2026-11-27, superseded WarpBuild)
+**WarpBuild was abandoned** — its new-account review stalled for 2+ weeks (and it
+required LinkedIn to fast-track), so it never provisioned a runner. Most
+third-party runner services have the same anti-abuse review, so switching to
+another risks the same wall.
+
+**New plan: build on a short-lived Windows VM using free cloud credits** — no
+review gate. See **`docs/BUILD_CLOUD_VM.md`** for the full walkthrough and
+**`scripts/vm-build.ps1`** (one-shot: installs toolchain, clones, builds,
+packages). ~$1/build; Azure $200/30d or GCP $300/90d free credits cover dozens.
+The `build-windows.yml` CI workflow is kept for later (if/when a no-review runner
+is available); the VM path is the active route to the first build.
+
+### Earlier WarpBuild notes (kept for reference)
+`.github/workflows/build-windows.yml` was wired for a WarpBuild 8-vCPU runner.
 
 ### One-time setup (owner)
 1. Create a **WarpBuild account** at <https://warpbuild.com> (free starter credits).
