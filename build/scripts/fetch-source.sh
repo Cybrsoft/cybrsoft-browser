@@ -39,15 +39,33 @@ if curl -fSL --retry 3 -o "${CB_ROOT}/.cache/SHA256SUMS" "${SUMS_URL}" 2>/dev/nu
     [ "${EXPECT}" = "${ACTUAL}" ] || die "SHA256 mismatch! expected ${EXPECT} got ${ACTUAL}"
     ok "SHA256 verified"
   else
-    warn "no SHA256 entry for ${CB_SOURCE_TARBALL}; skipping checksum"
+    [ "${CB_ALLOW_UNVERIFIED:-0}" = "1" ] || die "no SHA256 entry for ${CB_SOURCE_TARBALL} in Mozilla's SHA256SUMS — refusing to build unverified source (set CB_ALLOW_UNVERIFIED=1 to override locally)"
+    warn "no SHA256 entry for ${CB_SOURCE_TARBALL}; CB_ALLOW_UNVERIFIED=1 — building UNVERIFIED source"
   fi
 else
-  warn "could not fetch SHA256SUMS; skipping checksum (verify manually for releases)"
+  [ "${CB_ALLOW_UNVERIFIED:-0}" = "1" ] || die "could not fetch Mozilla's SHA256SUMS — refusing to build unverified source (set CB_ALLOW_UNVERIFIED=1 to override locally)"
+  warn "could not fetch SHA256SUMS; CB_ALLOW_UNVERIFIED=1 — building UNVERIFIED source"
 fi
 
 log "Extracting (this takes a while)"
-mkdir -p "${CB_ENGINE_ABS}"
-tar -xf "${TARBALL}" -C "${CB_ENGINE_ABS}" --strip-components=1
+# MSYS2 tools on Windows sometimes fail to fork ("Loaded to different address
+# ... Cannot fork: Resource temporarily unavailable") — a known, random MSYS
+# issue (run #23). So: decompress with xz on its own (tar then never has to
+# fork a child), and retry each step a few times on a clean slate.
+retry() {
+  local n=1 max=4
+  until "$@"; do
+    [ "${n}" -ge "${max}" ] && return 1
+    warn "attempt ${n}/${max} failed: $* — retrying in $((n * 5))s"
+    sleep $((n * 5)); n=$((n + 1))
+  done
+}
+TARFILE="${TARBALL%.xz}"
+unpack_xz()  { rm -f "${TARFILE}"; xz -dkc "${TARBALL}" > "${TARFILE}"; }
+unpack_tar() { rm -rf "${CB_ENGINE_ABS}"; mkdir -p "${CB_ENGINE_ABS}"; tar -xf "${TARFILE}" -C "${CB_ENGINE_ABS}" --strip-components=1; }
+retry unpack_xz  || die "decompressing ${CB_SOURCE_TARBALL} failed repeatedly"
+retry unpack_tar || die "extracting ${TARFILE##*/} failed repeatedly"
+rm -f "${TARFILE}"
 
 log "Initializing pristine baseline in engine/"
 git -C "${CB_ENGINE_ABS}" init -q
