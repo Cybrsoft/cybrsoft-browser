@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # Shared helpers for Cybrsoft Browser build/rebase scripts.
 # Works in Linux bash and in the MozillaBuild (Windows) bash shell.
-set -euo pipefail
+set -eEuo pipefail
+
+# On any failure, say exactly where — CI logs otherwise just show "exit 1".
+trap 'printf "\033[0;31m[fail]\033[0m %s:%s: command failed (exit %s): %s\n" "${BASH_SOURCE[0]}" "${LINENO}" "$?" "${BASH_COMMAND}" >&2' ERR
+
+# Force Git settings for every git binary, including MozillaBuild's own git,
+# whose system config enables CRLF conversion (and which ignores the runner's
+# ~/.gitconfig). Env-based config needs git >= 2.31.
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true
 
 # Resolve repo root regardless of where a script is invoked from.
 CB_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -39,9 +39,11 @@ rm -rf "${DEST}"
 cp -R "${BASE}" "${DEST}"
 
 # 1) configure.sh
+log "  - configure.sh"
 cp "${SRC}/configure.sh" "${DEST}/configure.sh"
 
 # 2) brand.ftl — merge by message id
+log "  - brand.ftl (merge)"
 UP_FTL="${DEST}/locales/en-US/brand.ftl"
 OUR_FTL="${SRC}/locales/en-US/brand.ftl"
 [ -f "${UP_FTL}" ] || die "upstream brand.ftl missing: ${UP_FTL}"
@@ -69,6 +71,7 @@ for v in SHORTER SHORT FULL VENDOR; do
 done
 
 # 3) brand.properties (legacy string bundle)
+log "  - brand.properties"
 PROPS="${DEST}/locales/en-US/brand.properties"
 if [ -f "${PROPS}" ]; then
   sed -i -E \
@@ -80,6 +83,7 @@ if [ -f "${PROPS}" ]; then
 fi
 
 # 4) branding.nsi (Windows installer)
+log "  - branding.nsi"
 NSI="${DEST}/branding.nsi"
 if [ -f "${NSI}" ]; then
   sed -i -E \
@@ -95,6 +99,7 @@ if [ -f "${NSI}" ]; then
 fi
 
 # 5) Branding prefs: keep upstream structure, drop Mozilla URLs, append ours.
+log "  - branding prefs"
 PREF="${DEST}/pref/firefox-branding.js"
 [ -f "${PREF}" ] || die "upstream branding prefs missing: ${PREF}"
 sed -i -E "s#\"https?://[^\"]*mozilla\.(org|com)[^\"]*\"#\"${PROJECT_URL}/releases\"#g" "${PREF}"
@@ -113,6 +118,7 @@ if grep -nE '^\s*#' "${SRC}/pref/firefox-branding.js" "${CB_ROOT}/${CB_PREFS_DIR
 fi
 
 # 6) Guard: no Mozilla product names left in user-visible brand strings.
+log "  - brand-name guard"
 bad="$(grep -nE '^-?[A-Za-z].* = .*(Nightly|Firefox|Mozilla)' "${UP_FTL}" | grep -v '^[0-9]*:trademarkInfo' || true)"
 [ -z "${bad}" ] || die "upstream brand names survived in brand.ftl:
 ${bad}"

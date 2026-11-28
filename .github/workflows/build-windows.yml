@@ -42,7 +42,7 @@ jobs:
   pre:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate tooling + pin
         shell: bash
         run: |
@@ -67,7 +67,7 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.longpaths true
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Firefox will not build under a path with spaces — use a short root.
       - name: Prepare build root
@@ -106,7 +106,7 @@ jobs:
           MSYS2_PATH_TYPE: inherit
           CHERE_INVOKING: "1"
         run: |
-          $script = 'set -euxo pipefail; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; command -v python3 git curl tar xz sha256sum || true; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
+          $script = 'set -euxo pipefail; export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true; git config --show-origin --get core.autocrlf || true; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; command -v python3 git curl tar xz sha256sum || true; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
           & $env:MOZBUILD_BASH -l -c $script
           if ($LASTEXITCODE -ne 0) { throw "build pipeline failed (exit $LASTEXITCODE) — see the log above" }
 

@@ -50,7 +50,7 @@ $env:MSYS2_PATH_TYPE = "inherit"
 $env:CHERE_INVOKING = "1"
 git config --global core.autocrlf false
 git config --global core.longpaths true
-$script = 'set -euxo pipefail; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
+$script = 'set -euxo pipefail; export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
 & $bash -l -c $script
 if ($LASTEXITCODE -ne 0) { throw "build pipeline failed (exit $LASTEXITCODE) - see the output above" }
 $mins = [int]((Get-Date) - $start).TotalMinutes

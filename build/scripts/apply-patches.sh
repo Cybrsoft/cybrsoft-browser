@@ -21,13 +21,20 @@ while IFS= read -r p; do
   [ -z "${p}" ] && continue
   patch_path="${CB_PATCHES_ABS}/${p}"
   [ -f "${patch_path}" ] || die "series lists missing patch: ${p}"
-  if git -C "${CB_ENGINE_ABS}" apply --check "${patch_path}" 2>/dev/null; then
+  if err="$(git -C "${CB_ENGINE_ABS}" apply --check "${patch_path}" 2>&1)"; then
     if [ "${CHECK}" -eq 0 ]; then
       git -C "${CB_ENGINE_ABS}" apply "${patch_path}"
     fi
     clean=$((clean+1)); ok "clean: ${p}"
+  elif git -C "${CB_ENGINE_ABS}" apply --check --ignore-whitespace "${patch_path}" 2>/dev/null; then
+    # Usually a line-ending (CRLF) mismatch in the extracted tree.
+    if [ "${CHECK}" -eq 0 ]; then
+      git -C "${CB_ENGINE_ABS}" apply --ignore-whitespace "${patch_path}"
+    fi
+    clean=$((clean+1)); warn "applied ignoring whitespace (check line endings): ${p}"
   else
     fail=$((fail+1)); failed_list="${failed_list} ${p}"; warn "CONFLICT: ${p}"
+    printf '%s\n' "${err}" | sed 's/^/        /' >&2
   fi
 done <<EOF
 $(read_series)
