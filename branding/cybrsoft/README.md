@@ -22,7 +22,7 @@ The vendor name (profile folder, registry, application.ini) can't be set from
 | `pref/firefox-branding.js` | Branding-scoped prefs (update URL, homepage) | ✅ done |
 | `locales/en-US/brand.ftl` | "Cybrsoft Browser" / "Cybrsoft" strings + trademark note | ✅ done |
 | `branding.nsi` | Windows installer branding strings | ✅ generated (names, company, links rewritten by install-branding.sh) |
-| `default16/32/48/64/128.png`, `firefox.ico`, `document.ico` | App + document icons (Cobal identity) | ⚠️ upstream *unofficial* placeholders — **needs real brand assets before any public release** |
+| `default16/32/48/64/128.png`, `firefox.ico`, `document.ico` | App + document icons | ✅ Cybrsoft B icon (`assets/`) |
 | `content/about-logo*.png`, wordmark | About page / wordmark | TODO — needs brand assets |
 | `VisualElements_*.png` + manifest | Windows tile assets | TODO |
 
@@ -50,5 +50,11 @@ middle bar). Brand colours: orange `#EE5A2F`, yellow `#F0CD72`.
 The browser's `content/firefox-wordmark.svg` / `about-wordmark.svg` use the same
 letterforms, one-colour (`context-fill`) so they follow light/dark themes.
 
-App icon: still upstream's placeholder globe. Candidates derived from the logo
-are in `docs/icon-options.png`, waiting for the owner's choice.
+App icon (owner's choice, option B of `docs/icon-options.png`): the logo's
+3-shaped B, yellow on an orange rounded square; private browsing uses purple.
+`tools/branding/build-icons.py` generates every size from that one design:
+`assets/` (default*.png, firefox.ico, firefox64.ico, pbmode.ico, document.ico,
+Start tiles, About panel, installer bitmaps) and `theme-overrides/` (Mozilla
+fox artwork elsewhere in the theme: sidebar logo, window icon, AI/sidebar
+mascots, private-browsing logo). `install-branding.sh` copies both in and
+fails if an upstream counterpart disappears.

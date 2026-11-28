@@ -15,3 +15,6 @@
 
 # MOZ_APP_VENDOR=Mozilla is hard-implied upstream; branding can't override it.
 0001-app-vendor-cybrsoft.patch
+
+# Hidden by CSS: the password manager's settings, app-menu and context-menu UI.
+0002-remove-password-manager-ui.patch

@@ -15,8 +15,8 @@
 #                         branding prefs + prefs/cybrsoft.js appended
 #                         (later pref() calls win, so ours take effect)
 #
-# Icons stay upstream's unofficial placeholders until real Cybrsoft assets
-# exist (we do not invent a logo) — see branding/cybrsoft/README.md.
+# Icons and images come from branding/cybrsoft/assets (generated from the
+# official Cybrsoft logo by tools/branding/build-icons.py).
 #
 # Fails loudly if any Mozilla/Firefox/Nightly product name survives in the
 # user-visible brand strings.
@@ -51,6 +51,34 @@ if [ -d "${SRC}/content" ]; then
     [ -f "${DEST}/content/${f##*/}" ] || die "content override ${f##*/} has no upstream counterpart in branding/unofficial/content"
     cp "${f}" "${DEST}/content/${f##*/}"
   done
+fi
+
+# 1c) generated brand images (tools/branding/build-icons.py): app icons, ICOs,
+# Start tiles, About panel, installer bitmaps. Must replace an upstream file.
+log "  - brand images"
+if [ -d "${SRC}/assets" ]; then
+  while IFS= read -r f; do
+    rel="${f#${SRC}/assets/}"
+    [ -f "${DEST}/${rel}" ] || die "asset ${rel} has no upstream counterpart in branding/unofficial"
+    cp "${f}" "${DEST}/${rel}"
+  done < <(find "${SRC}/assets" -type f)
+fi
+# Start-menu tile background colours to match the icons.
+sed -i -E "s/BackgroundColor='[^']*'/BackgroundColor='#EE5A2F'/" "${DEST}/firefox.VisualElementsManifest.xml" 2>/dev/null || true
+sed -i -E "s/BackgroundColor='[^']*'/BackgroundColor='#6B2FD6'/" "${DEST}/private_browsing.VisualElementsManifest.xml" 2>/dev/null || true
+# About window: warm dark background matching about.png instead of Nightly purple.
+if [ -f "${DEST}/content/aboutDialog.css" ]; then
+  sed -i -e 's/#130829/#1B1210/g' -e 's/hsla(235, 43%, 10%, 0.5)/hsla(12, 25%, 8%, 0.5)/g' "${DEST}/content/aboutDialog.css"
+fi
+
+# 1d) theme overrides: Mozilla fox artwork elsewhere in the tree (trademark).
+log "  - theme overrides (fox artwork)"
+if [ -d "${SRC}/theme-overrides" ]; then
+  while IFS= read -r f; do
+    rel="${f#${SRC}/theme-overrides/}"
+    [ -f "${ENGINE}/${rel}" ] || die "theme override ${rel}: target missing in engine (moved upstream?)"
+    cp "${f}" "${ENGINE}/${rel}"
+  done < <(find "${SRC}/theme-overrides" -type f)
 fi
 
 # 2) brand.ftl — merge by message id

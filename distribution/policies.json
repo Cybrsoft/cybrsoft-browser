@@ -33,7 +33,8 @@
       "MoreFromMozilla": false,
       "ExtensionRecommendations": false,
       "FeatureRecommendations": false,
-      "SkipOnboarding": true
+      "SkipOnboarding": true,
+      "FirefoxLabs": false
     }
   }
 }
