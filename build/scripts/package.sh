@@ -39,13 +39,19 @@ do_installer() {
   # The NSIS `installer` target lives in browser/installer/windows (makensis.mk);
   # there is no top-level `installer` target, so `mach build installer` fails.
   # It repackages the portable zip (ZIP_IN), so run `zip` first.
-  local d mk; d="$(objdir)"
-  ls "${d}"/dist/cybrsoft-*.win64.zip >/dev/null 2>&1 || die "portable zip missing — run package.sh zip first"
+  local d mk zip zip_in; d="$(objdir)"
+  zip="$(ls "${d}"/dist/cybrsoft-*.win64.zip 2>/dev/null | head -n1)"
+  [ -n "${zip}" ] || die "portable zip missing — run package.sh zip first"
+  # ZIP_IN is normally injected by Mozilla's l10n/automation makefiles
+  # (browser/locales/Makefile.in calls `make -C ../installer/windows
+  # ZIP_IN=... installer`); without it makensis.mk errors out (run #24).
+  # Absolute path, in C:/... form so the Windows python in the recipe reads it.
+  zip_in="$(cygpath -m "$(cd "$(dirname "${zip}")" && pwd)/$(basename "${zip}")" 2>/dev/null || echo "$(cd "$(dirname "${zip}")" && pwd)/$(basename "${zip}")")"
   mk="$(find_mozmake)" || die "mozmake not found (mach bootstrap installs it)"
-  log "Building NSIS installer (${mk##*/} -C ${d}/browser/installer/windows installer)"
+  log "Building NSIS installer from ${zip_in}"
   # UPX= : do not UPX-pack the installer. UPX-packed executables are a classic
   # antivirus false-positive trigger, and the size saving doesn't matter here.
-  "${mk}" -C "${d}/browser/installer/windows" installer UPX=
+  "${mk}" -C "${d}/browser/installer/windows" installer "ZIP_IN=${zip_in}" UPX=
   # makensis.mk writes $(DIST)/$(PKG_PATH)$(PKG_INST_BASENAME).exe, PKG_PATH empty.
   if ! ls "${d}"/dist/cybrsoft-*.installer.exe >/dev/null 2>&1; then
     warn "no cybrsoft-*.installer.exe in ${d}/dist — contents:"
