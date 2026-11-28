@@ -27,8 +27,8 @@ counts to the browser).
 
 ## Anti-goals
 - Any number that isn't backed by real data or isn't labelled as an estimate.
-- A second browsing history: the site counter must not leave a list of sites
-  you visited on disk.
+- A second browsing history: the site counter stores no site names, only keyed
+  hashes, and drops those whenever the user clears history.
 - Overriding a user who chose "Blank page" for new tabs in Settings.
 - Patches to Firefox source where a supported hook exists (rebase cost).
 
@@ -71,24 +71,36 @@ leave it. Branding prefs set `browser.startup.homepage` to the page.
 - Sites: from the site counter (below).
 - `since`: date of the earliest record, shown under "all time".
 
-**Site counter.**
+**Site counter** (revised 2026-11-28: the owner wants *different* sites, and
+numbers that survive clearing history).
 - Counts a site when a top-level page in a normal (non-private) window reports
   at least one blocked item in its content-blocking events. Site = base domain
-  (eTLD+1).
-- Each site is counted **once per day**. To dedupe within a day it keeps
-  salted SHA-256 hashes of today's sites. The salt is random per day, and
-  both salt and hashes are **discarded at day rollover**, so no list of sites
-  ever outlives the day it was visited.
-- It keeps only daily totals for the last 90 days, plus a running all-time
-  total and a start date.
-- "Sites protected this week" = sum of the last 7 daily totals, so a site
-  visited on three days counts three times. The tooltip says "Counted once
-  per site per day".
+  (eTLD+1). Private windows are not counted, matching Firefox's tracker
+  database.
+- Stores a **keyed hash** of each counted site: HMAC-SHA-256 with a random
+  per-profile key kept in the same file. Each hash maps to the **last local day
+  it was seen**. No site names are stored.
+- **This week** = number of hashes last seen in the last 7 local days
+  (including today) + frozen counts for those days (below). **All time** =
+  number of hashes + frozen all-time count. A site visited 4 times in a week
+  counts once.
+- **Clearing history keeps the numbers.** On any history clearing (Clear
+  history, "Forget about this site", clear-on-close; when in doubt treat it as
+  a full clear), the hash list and key are deleted, but the numbers are kept
+  as plain counts with no identities:
+  - the all-time total goes into a frozen all-time count;
+  - each dropped hash goes into a frozen count for its last-seen day, so it
+    still ages out of "this week" on time;
+  - a new key is generated.
+
+  Cost, accepted by the owner: a site visited again after a clear is counted
+  once more.
+- Frozen per-day counts older than 7 days are discarded; hashes are kept
+  until the next history clear.
 - Storage: `cybrsoft-stats.json` in the profile, written atomically and
   debounced. A corrupt or unreadable file resets to zero and logs an error.
   It never breaks the page.
-- Private windows are not counted, matching Firefox's tracker database.
-- "Day" means the local calendar day; rollover happens on the first event or read after local midnight.
+- "Day" means the local calendar day.
 
 **Page behaviour.**
 - The toggle state is the pref `cybrsoft.newtab.statsRange` (`week`|`all`,
@@ -111,6 +123,7 @@ leave it. Branding prefs set `browser.startup.homepage` to the page.
 
 ## Left to the builder
 - The exact layout and typography inside the brief above.
-- The progress-listener mechanics for content-blocking events.
+- The progress-listener mechanics for content-blocking events, and which
+  sanitizer notification(s) signal a history clear.
 - The debounce interval, and the pure-module file split and test framework,
   following `src/*/test.mjs`.
