@@ -118,15 +118,29 @@ jobs:
           echo "=== BUILD TIME: $(( (end - ${BUILD_START:-end}) / 60 )) min ==="
           echo "=== disk after ==="; df -h || true
 
-      # Never report success unless a package actually exists.
-      - name: Verify a package was produced
+      # Never report success unless the real browser package exists. A loose
+      # "any zip under dist/" check passed on small build side-products once.
+      - name: Verify the browser package was produced
         shell: pwsh
         run: |
-          $found = Get-ChildItem C:\cb\engine -Directory -Filter "obj-*" -ErrorAction SilentlyContinue |
-                   ForEach-Object { Get-ChildItem (Join-Path $_.FullName "dist") -Recurse -Include *.zip, *.exe -ErrorAction SilentlyContinue } |
-                   Where-Object { $_.FullName -notmatch '\\dist\\bin\\' }
-          if (-not $found) { throw "No package under engine/obj-*/dist — the build produced no output" }
-          $found | ForEach-Object { "{0}  ({1:N0} MB)" -f $_.FullName, ($_.Length / 1MB) }
+          $obj = Get-ChildItem C:\cb\engine -Directory -Filter "obj-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $obj) { throw "No engine/obj-* directory — the build produced no output" }
+          $dist = Join-Path $obj.FullName "dist"
+          Write-Host "=== packages in $dist (excluding dist\bin) ==="
+          Get-ChildItem $dist -Recurse -File -Include *.zip, *.exe, *.json, *.txt -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\dist\\bin\\' } |
+            ForEach-Object { "{0,10:N1} MB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($dist.Length + 1) }
+          Write-Host "=== dist\bin main binaries ==="
+          Get-ChildItem (Join-Path $dist "bin\*") -File -Include *.exe, xul.dll -ErrorAction SilentlyContinue |
+            ForEach-Object { "{0,10:N1} MB  bin\{1}" -f ($_.Length / 1MB), $_.Name }
+          # The app package is <appname>-<ver>.<locale>.win64.zip (no extra dotted suffix).
+          $pkg = Get-ChildItem $dist -File -Filter "cybrsoft-*.win64.zip" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Length -gt 50MB }
+          if (-not $pkg) { throw "Browser package cybrsoft-*.win64.zip (>50 MB) not found — see the listing above" }
+          $pkg | ForEach-Object { "PACKAGE OK: {0} ({1:N0} MB)" -f $_.Name, ($_.Length / 1MB) }
+          $inst = Get-ChildItem (Join-Path $dist "install") -Recurse -File -Filter *.exe -ErrorAction SilentlyContinue
+          if ($inst) { $inst | ForEach-Object { "INSTALLER OK: {0} ({1:N0} MB)" -f $_.Name, ($_.Length / 1MB) } }
+          else { Write-Warning "No NSIS installer .exe was produced (portable zip only)" }
 
       - name: Upload installer
         if: ${{ inputs.upload_installer }}
