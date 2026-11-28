@@ -12,7 +12,7 @@ echo "== fork-tooling self-test =="
 bash build/scripts/selftest.sh >/dev/null && echo "   ok"
 
 echo "== node module tests =="
-for t in tools/backup/test.mjs src/*/test.mjs; do
+for t in tools/backup/test.mjs src/*/test.mjs branding/cybrsoft/modules/test*.mjs; do
   printf '   %-28s ' "$(basename "$(dirname "$t")")"
   node "$t" >/dev/null && echo "ok"
 done
