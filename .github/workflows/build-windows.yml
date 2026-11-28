@@ -165,6 +165,14 @@ jobs:
                  Where-Object { $_.Length -gt 50MB } | Select-Object -First 1
           if (-not $pkg) { throw "Browser package cybrsoft-*.win64.zip (>50 MB) not found — see the listing above" }
           "PACKAGE OK: {0} ({1:N0} MB)" -f $pkg.Name, ($pkg.Length / 1MB)
+          # The policies and bundled uBlock Origin must really be inside it.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($pkg.FullName)
+          try { $names = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' } } finally { $zip.Dispose() }
+          foreach ($need in 'distribution/policies.json', 'distribution/extensions/uBlock0@raymondhill.net.xpi') {
+            if (-not ($names | Where-Object { $_.EndsWith($need) })) { throw "Package is missing $need" }
+            "BUNDLED OK: $need"
+          }
           $ver = $pkg.Name -replace '^cybrsoft-(.+)\.en-US\.win64\.zip$', '$1'
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "signed=$env:SIGN" | Out-File -FilePath $env:GITHUB_OUTPUT -Append

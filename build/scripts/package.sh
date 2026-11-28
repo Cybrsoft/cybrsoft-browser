@@ -27,6 +27,15 @@ do_zip() {
     || die "distribution/policies.json is not valid JSON"
   mkdir -p "${d0}/dist/bin/distribution"
   cp "${CB_ROOT}/distribution/policies.json" "${d0}/dist/bin/distribution/policies.json"
+  # Bundled extensions (config/extensions.lock): pinned + SHA-256 verified,
+  # installed into each profile on start-up from distribution/extensions.
+  log "Installing bundled extensions"
+  "${CB_ROOT}/build/scripts/fetch-extensions.sh"
+  local ext="${d0}/dist/bin/distribution/extensions"
+  rm -rf "${ext}"; mkdir -p "${ext}"
+  cp "${CB_ROOT}/.cache/extensions/"*.xpi "${ext}/" 2>/dev/null || true
+  ls "${ext}"/*.xpi >/dev/null 2>&1 || die "no bundled extensions were installed into ${ext}"
+  ls -la "${ext}"
   log "Packaging portable zip (mach package)"
   ./mach package
   local d; d="$(objdir)"
