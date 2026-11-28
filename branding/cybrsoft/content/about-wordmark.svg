@@ -1,0 +1,10 @@
+<!-- Cybrsoft Browser text wordmark (interim, until real brand assets exist).
+     Same 372x99 box as upstream's wordmark so it drops into every page that
+     uses chrome://branding/content/*wordmark.svg. context-fill keeps it
+     readable in light and dark themes. Fonts: SVG used as an image can only
+     use installed fonts, so the brand heading font falls back to Segoe UI. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 99" fill="context-fill #20123a">
+  <text x="186" y="76" text-anchor="middle" textLength="364" lengthAdjust="spacingAndGlyphs"
+        font-family="'Bricolage Grotesque', Inter, 'Segoe UI', system-ui, sans-serif"
+        font-size="84" font-weight="700">Cybrsoft</text>
+</svg>

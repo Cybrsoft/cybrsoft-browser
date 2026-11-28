@@ -42,6 +42,17 @@ cp -R "${BASE}" "${DEST}"
 log "  - configure.sh"
 cp "${SRC}/configure.sh" "${DEST}/configure.sh"
 
+# 1b) content overrides (e.g. the "Nightly" wordmark SVGs). Only files that
+# already exist upstream are replaced, so jar.mn stays valid.
+log "  - content overrides"
+if [ -d "${SRC}/content" ]; then
+  for f in "${SRC}/content/"*; do
+    [ -f "${f}" ] || continue
+    [ -f "${DEST}/content/${f##*/}" ] || die "content override ${f##*/} has no upstream counterpart in branding/unofficial/content"
+    cp "${f}" "${DEST}/content/${f##*/}"
+  done
+fi
+
 # 2) brand.ftl — merge by message id
 log "  - brand.ftl (merge)"
 UP_FTL="${DEST}/locales/en-US/brand.ftl"
@@ -129,5 +140,10 @@ if [ -f "${NSI}" ] && grep -nE '^!define (BrandFullName|BrandFullNameInternal|Co
   die "upstream brand names survived in branding.nsi"
 fi
 [ -f "${DEST}/moz.build" ] || die "branding dir has no moz.build"
+for w in firefox-wordmark.svg about-wordmark.svg; do
+  if [ -f "${DEST}/content/${w}" ] && ! grep -q "Cybrsoft" "${DEST}/content/${w}"; then
+    die "content/${w} is still upstream's wordmark (shows \"Nightly\")"
+  fi
+done
 
 ok "branding installed at browser/branding/cybrsoft"

@@ -18,6 +18,15 @@ cd "${CB_ENGINE_ABS}"
 objdir() { ls -d obj-*/ 2>/dev/null | head -n1 | sed 's:/$::'; }
 
 do_zip() {
+  local d0; d0="$(objdir)"
+  [ -n "${d0}" ] || die "no obj-* directory — build first"
+  # Enterprise policies (AI off, no password manager, no Firefox Accounts,
+  # search default...). Packaged via package-manifest's @RESPATH@/distribution/*.
+  log "Installing distribution/policies.json"
+  python3 -c "import json,sys; json.load(open(sys.argv[1]))" "${CB_ROOT}/distribution/policies.json" \
+    || die "distribution/policies.json is not valid JSON"
+  mkdir -p "${d0}/dist/bin/distribution"
+  cp "${CB_ROOT}/distribution/policies.json" "${d0}/dist/bin/distribution/policies.json"
   log "Packaging portable zip (mach package)"
   ./mach package
   local d; d="$(objdir)"

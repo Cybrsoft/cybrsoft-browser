@@ -78,3 +78,23 @@ pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
 pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 // Respect the OS light/dark theme for both chrome and web content by default.
 pref("layout.css.prefers-color-scheme.content-override", 2);
+
+/* ---- AI / ML features: OFF (also enforced by distribution/policies.json) ---- */
+pref("browser.ml.chat.enabled", false);
+pref("browser.ml.chat.sidebar", false);
+pref("browser.ml.chat.menu", false);
+pref("browser.ml.chat.page", false);
+pref("browser.ml.chat.shortcuts", false);
+pref("browser.ml.linkPreview.enabled", false);
+pref("browser.tabs.groups.smart.enabled", false);
+pref("browser.smartwindow.enabled", false);
+
+/* ---- Password manager: OFF (spec: none built in; policy removes the UI) ---- */
+pref("signon.rememberSignons", false);
+pref("signon.autofillForms", false);
+pref("signon.generation.enabled", false);
+pref("signon.firefoxRelay.feature", "disabled");
+pref("signon.management.page.breach-alerts.enabled", false);
+
+/* ---- Sidebar: only local tools (no AI chat, no synced tabs without sync) ---- */
+pref("sidebar.main.tools", "history,bookmarks");
