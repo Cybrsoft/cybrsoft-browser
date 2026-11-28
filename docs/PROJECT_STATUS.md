@@ -40,7 +40,9 @@ spec §21. **No feature is listed as complete without executed tests.**
 **Phase 4 (config-level)**
 - Privacy profiles: `prefs/profiles/{strict,balanced,custom}.js` +
   `docs/PRIVACY_PROFILES.md` (chosen in first-run setup; Balanced pre-selected)
-- uBlock Origin bundling plan: `extensions-bundled/README.md`
+- uBlock Origin 1.77.4 bundled: pinned + SHA-256 verified at build time
+  (`config/extensions.lock`, `build/scripts/fetch-extensions.sh`), packaged in
+  `distribution/extensions`, CI fails if missing. First CI confirmation pending.
 
 **First-run setup (built into the browser)**
 - `branding/cybrsoft/firstrun/`: opens once on a new profile and applies the
@@ -132,6 +134,6 @@ stable · B4 update server · B5 brand capture · B6 team/cadence commitment.
    This is now the main gate: tooling, prefs, theme, pages, and profiles are all
    ready to be wired into a real build.
 2. Wire UI pages → `about:` pages; apply theme + profiles as source patches.
-3. Phase 5: bundle uBlock Origin (pin + verify) and test real extensions.
+3. Phase 5: test real extensions (uBlock Origin is bundled).
 4. Provide real Cybrsoft Browser icon assets (branding), set security contact
    (B2 cert, B4 update server) ahead of any release.

@@ -98,3 +98,9 @@ pref("signon.management.page.breach-alerts.enabled", false);
 
 /* ---- Sidebar: only local tools (no AI chat, no synced tabs without sync) ---- */
 pref("sidebar.main.tools", "history,bookmarks");
+
+/* ---- Cookie banners: Firefox's built-in handling rejects them where a rule
+       exists (rules come from Mozilla Remote Settings). Rule-based, so not
+       every banner. User can change it in Settings → Privacy & Security. ---- */
+pref("cookiebanners.service.mode", 1);
+pref("cookiebanners.service.mode.privateBrowsing", 1);

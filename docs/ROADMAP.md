@@ -39,7 +39,8 @@ magnitude for a small team** and assume the engine decision in `ARCHITECTURE.md`
 *Status: UI prototypes complete; wiring into `about:` pages needs the build (B1).*
 
 ## Phase 4 — Privacy foundation
-- [~] Bundle & pin uBlock Origin; filter-list update path — plan in `extensions-bundled/` (bundle needs build)
+- [x] Bundle & pin uBlock Origin 1.77.4 (SHA-256 verified, `config/extensions.lock`), installed per profile, updates via AMO — first CI confirmation pending
+- [x] Cookie banners rejected by default (Firefox built-in, `cookiebanners.service.mode = 1`)
 - [x] Privacy profiles Strict/Balanced/Custom → pref bundles (§6.3) — `prefs/profiles/`
 - [x] ETP/TCP/FPP/DoH/HTTPS-only prefs defined — validated against build in P4/P7
 - [ ] Cookie-popup reduction (via uBO lists) with site exceptions

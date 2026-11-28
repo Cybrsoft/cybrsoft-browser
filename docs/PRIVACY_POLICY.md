@@ -28,6 +28,9 @@ browsing history, but the remote server sees your IP address.
 | Security block-lists for add-ons, certificates and plugins | Mozilla Remote Settings | On | Not recommended |
 | Captive-portal / connectivity detection | Mozilla | On | `about:config` → `network.captive-portal-service.enabled` |
 | Add-on updates, for extensions you install | addons.mozilla.org, or the add-on's own update server | On | Add-ons Manager → ⚙ → Update Add-ons Automatically |
+| Bundled uBlock Origin: filter-list updates | The list publishers (e.g. EasyList, uBlock's own lists on GitHub/jsDelivr) | On | uBlock Origin dashboard → Filter lists |
+| Bundled uBlock Origin: extension updates | addons.mozilla.org | On | Add-ons Manager → uBlock Origin → Allow automatic updates |
+| Cookie-banner rules (reject banners automatically) | Mozilla Remote Settings | On | Settings → Privacy & Security → Cookie banner blocking |
 | Search suggestions, only for the search engine **you** choose | The search engine you chose | Only after you pick one | Settings → Search |
 
 ⚠️ **This table is still being verified.** It is based on Firefox's defaults

@@ -16,8 +16,8 @@ built tree at release time (`about:license` in the browser).
 ## Bundled extensions
 - **uBlock Origin** — bundled, unmodified, as a separate add-on. Licensed
   **GPL-3.0-or-later**. Distributed under its own terms; not statically linked
-  into the engine. See `extensions-bundled/README.md` for the pinned version and
-  verification.
+  into the engine. Version **1.77.4** (Mozilla-signed release), pinned by
+  SHA-256 in `config/extensions.lock`; see `extensions-bundled/README.md`.
 
 ## Filter lists
 - Content-blocking filter lists (e.g. EasyList and companions, as shipped/used
