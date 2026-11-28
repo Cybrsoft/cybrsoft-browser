@@ -11,6 +11,7 @@ leaving "not available" stubs, and users can't re-enable them.
 | `GenerativeAI` (all off, locked) | No AI chatbot sidebar, Smart Window, AI link previews or AI tab grouping |
 | `PasswordManagerEnabled: false`, `OfferToSaveLogins: false` | Spec: no built-in password manager (use an extension like Bitwarden/KeePassXC) |
 | `DisableFirefoxAccounts` | Spec: no accounts, no cloud sync — removes the Firefox Account UI |
+| `DisableAppUpdate` | No Cybrsoft update server exists yet (blocker B4). Without this, Firefox's updater would contact Mozilla's update server, which has nothing for Cybrsoft. Remove once our own signed-update server is live (then point `AppUpdateURL` at it) |
 | `DisableTelemetry`, `DisableFirefoxStudies`, `DisablePocket`, `DisableFeedbackCommands` | No telemetry / studies / Pocket / "send feedback to Mozilla" |
 | `SearchEngines.Default: DuckDuckGo` | **Interim** privacy-respecting default until the Cybrsoft first-run search picker is wired in (spec: the user chooses) |
 | `FirefoxHome`, `FirefoxSuggest` | No sponsored shortcuts/stories/suggestions |

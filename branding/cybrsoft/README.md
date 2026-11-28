@@ -41,3 +41,14 @@ Mozilla mark. We also must not imply Mozilla endorsement. See
 Colors, type, gradient, and tone are defined in `docs/DESIGN_TOKENS.md`
 (captured from the live Cobal identity). Icons are net-new Cybrsoft Browser
 assets built in that system — we do **not** reproduce the Cobal product logo.
+
+## Official logo (provided 2026-11-28)
+`logo/cybrsoft-wordmark.svg` is a vector trace of the official Cybrsoft logo
+("CY3RSOFT": thin geometric strokes; B drawn as a 3; R and F stems start at the
+middle bar). Brand colours: orange `#EE5A2F`, yellow `#F0CD72`.
+`logo/cybrsoft-wordmark-on-orange.svg` reproduces the original lock-up.
+The browser's `content/firefox-wordmark.svg` / `about-wordmark.svg` use the same
+letterforms, one-colour (`context-fill`) so they follow light/dark themes.
+
+App icon: still upstream's placeholder globe. Candidates derived from the logo
+are in `docs/icon-options.png`, waiting for the owner's choice.
