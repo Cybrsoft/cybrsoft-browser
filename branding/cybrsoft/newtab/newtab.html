@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Cybrsoft new-tab page: chrome://cybrsoft/content/newtab.html
+     Set as new tab + home by modules/CybrsoftStartup.sys.mjs. No remote
+     resources, no inline script. Numbers come from modules/Stats.sys.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<link rel="stylesheet" href="newtab.css">
+<script src="newtab.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#EE5A2F"/><g transform="translate(32 32) scale(1.45) translate(-69.2 -24.4)"><path d="M58.5 12 H72.8 A6.15 6.15 0 0 1 72.8 24.3 H58.5 M72.8 24.3 A6.25 6.25 0 0 1 72.8 36.8 H58.5" fill="none" stroke="#F0CD72" stroke-width="3.4"/></g></svg>
+    <h1 class="wordmark">Cybrsoft</h1>
+  </header>
+
+  <section class="stats" aria-label="Privacy stats">
+    <button type="button" class="card" id="card" title="Open privacy protections">
+      <span class="stat" id="stat-trackers">
+        <span class="num" id="trackers"></span>
+        <span class="label">Trackers blocked by Cybrsoft</span>
+      </span>
+      <span class="stat" id="stat-time" title="Estimated. Assumes each blocked tracker would have taken about 50 ms to load.">
+        <span class="num" id="time"></span>
+        <span class="label" id="time-label">Time saved <span class="est">estimated</span></span>
+      </span>
+      <span class="stat" id="stat-sites" title="Different sites where Cybrsoft blocked something">
+        <span class="num" id="sites"></span>
+        <span class="label">Sites protected</span>
+      </span>
+    </button>
+
+    <div class="range-row">
+      <span class="range-label" id="lbl-week">This week</span>
+      <button type="button" class="switch" id="range" role="switch" aria-checked="false"
+              aria-label="Show all-time stats"><span class="knob"></span></button>
+      <span class="range-label" id="lbl-all">All time</span>
+    </div>
+    <p class="since" id="since" hidden></p>
+    <p class="note" id="note" hidden></p>
+  </section>
+</main>
+</body>
+</html>
