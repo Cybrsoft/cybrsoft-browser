@@ -32,7 +32,7 @@ magnitude for a small team** and assume the engine decision in `ARCHITECTURE.md`
 ## Phase 3 — Cybrsoft interface
 - [x] Cobal design system in chrome CSS (light + purpose-built dark) — `theme/`
 - [~] Toolbar restyle + privacy control — `userChrome.css` (pending build-wiring)
-- [x] New-tab page (minimal default, opt-in widgets) — `pages/newtab/`
+- [x] New-tab + home page: Cybrsoft logo and real privacy stats (trackers blocked, estimated time saved, distinct sites protected; week/all time) — `branding/cybrsoft/newtab/` + `modules/` (first CI confirmation pending)
 - [x] Settings UI (prototype) — `pages/settings/`
 - [x] First-run setup (search-engine choice, privacy level, theme, tab layout) — `branding/cybrsoft/firstrun/`, shipped in the browser as `chrome://cybrsoft/content/welcome.html` (applies choices for real; first confirmation in a CI build pending)
 **Exit:** the browser *looks and onboards* like a Cybrsoft product.

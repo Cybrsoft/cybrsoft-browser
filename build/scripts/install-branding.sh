@@ -71,16 +71,25 @@ if [ -f "${DEST}/content/aboutDialog.css" ]; then
   sed -i -e 's/#130829/#1B1210/g' -e 's/hsla(235, 43%, 10%, 0.5)/hsla(12, 25%, 8%, 0.5)/g' "${DEST}/content/aboutDialog.css"
 fi
 
-# 1c2) first-run setup page -> chrome://cybrsoft/content/welcome.html.
-# Its own chrome package, deliberately WITHOUT contentaccessible (unlike
-# "branding"), so web pages can't load or frame this privileged page.
-log "  - first-run setup page"
+# 1c2) Cybrsoft pages + startup modules -> chrome://cybrsoft/content/...
+#   firstrun/  welcome.html  (first-run setup)
+#   newtab/    newtab.html   (new tab + home page)
+#   modules/   *.sys.mjs     (startup module, stats, site counter)
+# Their own chrome package, deliberately WITHOUT contentaccessible (unlike
+# "branding"), so web pages can't load or frame these privileged pages.
+log "  - Cybrsoft pages and startup modules"
 FR="${SRC}/firstrun"
-for f in welcome.html welcome.css welcome.js; do
-  [ -f "${FR}/${f}" ] || die "first-run page file missing: ${FR}/${f}"
+for f in "${FR}/welcome.html" "${FR}/welcome.css" "${FR}/welcome.js" \
+         "${SRC}/newtab/newtab.html" "${SRC}/modules/CybrsoftStartup.sys.mjs"; do
+  [ -f "${f}" ] || die "Cybrsoft page/module file missing: ${f}"
 done
-mkdir -p "${DEST}/content/cybrsoft"
-cp "${FR}/welcome.html" "${FR}/welcome.css" "${FR}/welcome.js" "${DEST}/content/cybrsoft/"
+CBDIR="${DEST}/content/cybrsoft"
+rm -rf "${CBDIR}"; mkdir -p "${CBDIR}/modules"
+cp "${FR}/"* "${SRC}/newtab/"* "${CBDIR}/"
+for f in "${SRC}/modules/"*.sys.mjs; do
+  case "${f##*/}" in test*) continue ;; esac
+  cp "${f}" "${CBDIR}/modules/"
+done
 # Privacy level bundles come from prefs/profiles/*.js (single source of truth).
 python3 - "${CB_ROOT}/${CB_PREFS_DIR}/profiles" "${DEST}/content/cybrsoft/welcome-profiles.js" <<'PY' \
   || die "could not generate welcome-profiles.js from prefs/profiles"
@@ -104,13 +113,14 @@ with open(out, "w", encoding="utf-8") as fh:
 PY
 JAR="${DEST}/content/jar.mn"
 grep -q '^browser.jar:' "${JAR}" || die "unexpected branding jar.mn layout (no browser.jar: section)"
-cat >> "${JAR}" <<'JARMN'
-% content cybrsoft %content/cybrsoft/
-  content/cybrsoft/welcome.html           (cybrsoft/welcome.html)
-  content/cybrsoft/welcome.css            (cybrsoft/welcome.css)
-  content/cybrsoft/welcome.js             (cybrsoft/welcome.js)
-  content/cybrsoft/welcome-profiles.js    (cybrsoft/welcome-profiles.js)
-JARMN
+{
+  echo '% content cybrsoft %content/cybrsoft/'
+  # Startup hook: Firefox runs this like its own startup modules (no source patch).
+  echo '% category browser-before-ui-startup chrome://cybrsoft/content/modules/CybrsoftStartup.sys.mjs CybrsoftStartup.init'
+  (cd "${DEST}/content" && find cybrsoft -type f | LC_ALL=C sort) | while IFS= read -r rel; do
+    printf '  content/%s (%s)\n' "${rel}" "${rel}"
+  done
+} >> "${JAR}"
 
 # 1d) theme overrides: Mozilla fox artwork elsewhere in the tree (trademark).
 log "  - theme overrides (fox artwork)"

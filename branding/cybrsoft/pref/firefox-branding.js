@@ -2,8 +2,10 @@
 // Loaded as part of the branding set. Keep identity/endpoint prefs here;
 // behavioural/privacy prefs live in prefs/cybrsoft.js.
 
-// Homepage / new tab stay local and minimal (the new-tab page is ours).
-pref("browser.startup.homepage", "about:home");
+// Home page = the Cybrsoft new-tab page (branding/cybrsoft/newtab). New tabs
+// are pointed at it by modules/CybrsoftStartup.sys.mjs.
+pref("browser.startup.homepage", "chrome://cybrsoft/content/newtab.html");
+pref("cybrsoft.newtab.statsRange", "week");
 
 // Update endpoint is Cybrsoft's own signed-MAR server (placeholder; finalized
 // with blocker B4). NEVER Mozilla's, never an unverified source.

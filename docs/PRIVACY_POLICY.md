@@ -39,6 +39,14 @@ of a fresh Cybrsoft Browser profile. Anything the recording finds that isn't
 listed here will be added or turned off. Browser updates are not delivered
 automatically yet; there is no Cybrsoft update server.
 
+## Data kept on your computer
+- **New-tab stats** (`cybrsoft-stats.json` in your profile). To count *different*
+  sites where Cybrsoft blocked something, it stores a scrambled (keyed hash)
+  form of each site plus the last day you visited it; no site names. When you
+  clear your history the scrambled list and its key are deleted; the totals are
+  kept as plain numbers. Private windows are never counted. Never sent anywhere.
+- Tracker counts come from Firefox's own local tracking-protection database.
+
 ## Extensions and websites
 Websites you visit and extensions you install have their own privacy policies.
 The bundled content blocker (uBlock Origin, once bundled) only downloads filter

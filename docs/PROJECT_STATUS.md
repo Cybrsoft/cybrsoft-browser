@@ -50,8 +50,19 @@ spec §21. **No feature is listed as complete without executed tests.**
   browser's own services. Tested with mocked services; first check in a real
   CI build pending.
 
+**New-tab page (built into the browser)**
+- `branding/cybrsoft/newtab/` + `branding/cybrsoft/modules/`: new tab and home
+  page with trackers blocked (Firefox's tracking DB), estimated time saved
+  (50 ms per tracker, labelled) and distinct sites protected (our own counter,
+  keyed hashes only, kept through history clears as plain counts). 62 module
+  tests + a Playwright page test.
+- Unverified until the first CI build: Firefox accepting our startup hook
+  (`category browser-before-ui-startup` from the branding jar manifest, with a
+  `chrome://` module URL). Fallback: a one-line patch adding the entry to
+  `browser/components/BrowserComponents.manifest`.
+
 **Phase 3 UI (working prototypes, not yet engine-wired)**
-- `pages/newtab/`, `pages/settings/`,
+- `pages/settings/`,
   `pages/search-engines.json` (no imposed default)
 - `pages/errors/` Cybrsoft error pages (DNS, offline, timeout, cert, malicious,
   protection block)

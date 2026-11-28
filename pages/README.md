@@ -8,7 +8,7 @@ built from Firefox's HTML/JS frontend and styled with the design tokens
 | Page | File | Purpose |
 |------|------|---------|
 | First-run setup | moved to `branding/cybrsoft/firstrun/` | Now built into the browser (see `branding/cybrsoft/README.md`) |
-| New tab | `newtab/index.html` | Minimal default: search + optional shortcuts + real-data protection indicator |
+| New tab | moved to `branding/cybrsoft/newtab/` | Now built into the browser: logo + week/all-time privacy stats (see `branding/cybrsoft/README.md`) |
 | Settings | `settings/index.html` | Privacy (applies the profile bundles), Appearance, Search, Tabs/Workspaces, Downloads, Updates, Backup, Extensions, About |
 | Privacy dashboard (full) | `dashboard/index.html` | Flagship (spec §9): blocked trackers/ads/fingerprinters, why-blocked, per-site controls, cookies, permissions |
 | Privacy panel (toolbar) | `dashboard/panel.html` | Compact popup: this-site counts, quick pause, report breakage, link to full dashboard |

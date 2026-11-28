@@ -79,3 +79,39 @@ that failed:
 
 To open it again, type `chrome://cybrsoft/content/welcome.html` in the address
 bar. Opened outside the browser it runs in preview mode and applies nothing.
+
+## New tab (`newtab/`, `modules/`)
+The new tab and home page: `chrome://cybrsoft/content/newtab.html`, packaged
+by `install-branding.sh` together with the modules in `modules/`.
+
+**How it gets there.** `modules/CybrsoftStartup.sys.mjs` is registered with a
+chrome-manifest line, the same mechanism Firefox uses for its own startup
+modules, so no source patch is needed:
+`category browser-before-ui-startup chrome://cybrsoft/content/modules/CybrsoftStartup.sys.mjs CybrsoftStartup.init`
+
+It sets `AboutNewTab.newTabURL` to the page, or to `about:blank` when the user
+picks "Blank page" in Settings → Home. The home page is set by
+`browser.startup.homepage` in `pref/firefox-branding.js`.
+
+**The three numbers** (`modules/Stats.sys.mjs`). The range is "this week" (the
+last 7 local days) or "all time", toggled on the page and saved in
+`cybrsoft.newtab.statsRange`.
+- **Trackers blocked by Cybrsoft**: Firefox's tracking-protection database (all
+  blocked types). It doesn't include what uBlock Origin blocks, because uBlock
+  doesn't share its counts.
+- **Time saved**: an **estimate**, 50 ms per blocked tracker
+  (`StatsCore.MS_PER_TRACKER`). Always labelled as estimated.
+- **Sites protected**: different sites (base domain) where something was
+  blocked on the page itself, counted by `modules/SiteCounter.sys.mjs`.
+  - Private windows are not counted.
+  - It stores keyed hashes only.
+  - Clearing history drops them but keeps the totals (see
+    `docs/PRIVACY_POLICY.md`).
+
+If a source fails, the page shows "—", never a guess.
+
+**Tests:**
+- `node branding/cybrsoft/modules/test.mjs`: core logic.
+- `node branding/cybrsoft/modules/test-privileged.mjs`: modules, with Firefox
+  mocked.
+- `node tools/branding/newtab-test.cjs`: the page, with Playwright.

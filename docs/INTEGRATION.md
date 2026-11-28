@@ -19,7 +19,7 @@ distribution.
 | `autoconfig/cybrsoft.cfg` + `local-settings.js` | locked prefs | ⚠️ NOT wired yet — needs a package-manifest patch to ship `cybrsoft.cfg` in the app dir + `defaults/pref/local-settings.js` |
 | `branding/cybrsoft/` | product identity | `--with-branding` (in `mozconfig.windows`); installed by `build/scripts/install-branding.sh` (unofficial base + our overlay) |
 | `theme/cybrsoft/tokens.css` + `userChrome.css` | chrome theme | ship into profile `chrome/` with legacy stylesheets pref **or** a **patch** loading it as a built-in stylesheet (preferred — no per-profile setup) |
-| `pages/newtab/` | `about:cybrsoft-home` (new tab) | **patch**: register the `about:` page + set `browser.newtabpage` to it |
+| `branding/cybrsoft/newtab/` | new tab + home | **done**: `chrome://cybrsoft/content/newtab.html`, set by `modules/CybrsoftStartup.sys.mjs` (startup category, no source patch) |
 | `branding/cybrsoft/firstrun/` | first-run setup | **done**: packaged by `install-branding.sh` as `chrome://cybrsoft/content/welcome.html` (own chrome package, not web-accessible), opened via `startup.homepage_welcome_url` |
 | `pages/settings/` | `about:preferences` replacement/extension | **patch**: register page; bind controls to real prefs + profile bundles |
 | `pages/dashboard/` | `about:cybrsoft-privacy` + toolbar panel | **patch**: register page; **bind to real data** (content-blocking log, uBO logger, permissions/cookie managers) |
