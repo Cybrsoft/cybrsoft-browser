@@ -4,13 +4,21 @@ A privacy-first Windows desktop web browser by Cybrsoft, built on **Gecko** as a
 **soft-fork of Firefox**. Local-first, no telemetry, no accounts, no cloud sync,
 with genuine Firefox WebExtension compatibility.
 
-> **Project status: Phases 2–6 in progress (source-only).** There is **no
-> compiled browser yet** — producing a runnable `.exe` is gated on Windows build
-> infrastructure (see `docs/BUILD_INFRA.md`). Everything that can be built and
-> tested *without* a compiler is done: the fork build-system, security-rebase
-> automation, privacy config, branding, theme, UI pages, a tested backup module,
-> and CI. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for the honest,
-> up-to-date state. Nothing is advertised as working until it is built and tested.
+> **Project status: early test builds.** The first Windows build of Cybrsoft
+> Browser (Firefox 153.7.0esr base) compiles and runs. Test builds are
+> published as **pre-releases** on the
+> [Releases page](https://github.com/Cybrsoft/cybrsoft-browser/releases).
+> They are **not code-signed yet**, so Windows SmartScreen/Defender will warn
+> (see [`docs/SIGNING.md`](docs/SIGNING.md)). Much of the Cybrsoft feature
+> layer is still being wired in; see
+> [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for the honest state.
+> Nothing is advertised as working until it is built and tested.
+
+## Download
+Get `Cybrsoft-Browser-<version>-Setup.exe` from the
+[latest release](https://github.com/Cybrsoft/cybrsoft-browser/releases) and run
+it. Each release lists SHA256 checksums and links to the exact CI run and
+commit it was built from.
 
 ## Why a Firefox soft-fork?
 It is the **only** technically viable way to ship a Gecko desktop browser with
@@ -54,6 +62,23 @@ python3 tools/validate.py          # JSON + HTML validation
 ## Principles
 Privacy by default · no telemetry · no mandatory accounts · no cloud sync ·
 local-first · strong security · extensive customization · fully open source.
+
+## Code signing policy
+Windows releases are being set up for signing through
+[SignPath Foundation](https://signpath.org) (application in progress; current
+test builds are **unsigned**). Once approved:
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Cybrsoft organization owners](https://github.com/orgs/Cybrsoft/people?query=role%3Aowner)
+- Approvers: [Cybrsoft organization owners](https://github.com/orgs/Cybrsoft/people?query=role%3Aowner)
+- Every release is built by GitHub Actions from this repository and manually
+  approved before signing.
+
+**Privacy:** Cybrsoft Browser collects no telemetry and sends no data to
+Cybrsoft. Like Firefox, it makes some automatic background connections for
+security and core functions (e.g. Safe Browsing lists, certificate checks,
+encrypted DNS). These are listed, with how to turn them off, in the
+[privacy policy](docs/PRIVACY_POLICY.md).
 
 ## License
 Intended: **MPL 2.0** (to stay compatible with the Firefox/Gecko base). Mozilla
