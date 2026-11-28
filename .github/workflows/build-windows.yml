@@ -1,34 +1,30 @@
 # Cybrsoft Browser — Windows build (Blacksmith runner)
 #
-# Produces a real Cybrsoft Browser build + installer from pinned Firefox ESR.
-# Runs on a Blacksmith Windows runner: 130 GB disk on every size (the ~40 GB
-# Firefox tree fits), free monthly minutes, no credit card. GitHub's free 14 GB
-# runner can't do it — see docs/BUILD_INFRA.md.
+# Produces a Cybrsoft Browser build from pinned Firefox ESR:
+#   * cybrsoft-portable  — the browser as a zip (unzip, run cybrsoft.exe)
+#   * cybrsoft-installer — the NSIS setup .exe
+# and, when "publish_release" is ticked, a GitHub *pre-release* with the plain
+# setup .exe attached, so people download one .exe instead of a zip.
 #
-# STATUS: first-iteration workflow. A Windows Firefox CI build almost always
-# needs a tweak or two on the first run — treat the FIRST run as the
-# measurement/debug run: it reports real build time + disk so estimates become
-# facts, and surfaces any toolchain step that needs adjusting. Gated behind
-# manual dispatch so it never runs by surprise until you ask.
+# Runs on a Blacksmith Windows runner: 130 GB disk on every size, free monthly
+# minutes, no credit card. GitHub's free 14 GB runner can't fit the build —
+# see docs/BUILD_INFRA.md.
 #
-# PREREQUISITES (one-time, on your side):
-#   1. Sign up at blacksmith.sh with GitHub (free tier, no credit card).
-#   2. Install the Blacksmith GitHub App on the Cybrsoft org, with access to
-#      cybrsoft-browser.
-#   3. Run this workflow from the Actions tab ("Run workflow").
+# CODE SIGNING (stops SmartScreen / Defender flagging every new build): runs
+# only when the SIGNPATH_API_TOKEN secret exists. Until then binaries are
+# unsigned and Windows will warn. See docs/SIGNING.md.
 #
 # FREE-MINUTE BUDGET: 3,000 free min/month; Windows counts double, and larger
-# runners use minutes faster. Roughly ~6 h/month of 8-vCPU Windows — enough for
-# a few builds. Watch Blacksmith's usage page.
+# runners use minutes faster. Watch Blacksmith's usage page.
 
 name: build-windows
 on:
   workflow_dispatch:
     inputs:
-      upload_installer:
-        description: "Upload the built installer as an artifact"
+      publish_release:
+        description: "Publish a GitHub pre-release with the setup .exe"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -54,13 +50,26 @@ jobs:
   build:
     needs: pre
     # Blacksmith Windows runner (8 vCPU / 28 GB RAM / 130 GB disk, public beta).
-    # Sizes: blacksmith-{2,4,8,16,32}vcpu-windows-2025 — bigger = faster but
-    # burns free minutes faster.
     runs-on: blacksmith-8vcpu-windows-2025
     timeout-minutes: 355
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+      signed: ${{ steps.verify.outputs.signed }}
+    env:
+      MOZILLABUILD: C:\mozilla-build\
+      MSYS2_PATH_TYPE: inherit
+      CHERE_INVOKING: "1"
+      OBJ: C:\cb\engine\obj-cybrsoft-release
+      SIGN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      # Shell prelude for every MozillaBuild-bash step. Force Git settings for
+      # MozillaBuild's own git (its system config enables CRLF conversion).
+      CB_PRELUDE: >-
+        set -euxo pipefail;
+        export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true;
+        for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done;
+        cd /c/cb;
     steps:
-      # Must run BEFORE checkout: keep LF line endings (bash scripts break on
-      # CRLF) and allow Firefox's long paths.
+      # Must run BEFORE checkout: keep LF line endings and allow long paths.
       - name: Git settings for a huge tree
         shell: pwsh
         run: |
@@ -75,7 +84,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path C:\cb | Out-Null
           Copy-Item -Recurse -Force * C:\cb\
-          "CB_ROOT=C:\cb" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Install MozillaBuild
         shell: pwsh
@@ -83,7 +91,6 @@ jobs:
           $url = "https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
           Invoke-WebRequest -Uri $url -OutFile mozbuild.exe
           Start-Process -Wait -FilePath .\mozbuild.exe -ArgumentList "/S"
-          Get-ChildItem C:\mozilla-build | Select-Object -ExpandProperty Name
           $bash = @("C:\mozilla-build\msys2\usr\bin\bash.exe", "C:\mozilla-build\msys\bin\bash.exe") |
                   Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $bash) { throw "MozillaBuild install failed: no bash found under C:\mozilla-build" }
@@ -97,18 +104,12 @@ jobs:
           echo "=== disk before ==="; df -h || true
 
       # Call MozillaBuild's bash directly (start-shell.bat opens an interactive
-      # shell that exits immediately in CI and runs nothing). set -x echoes every
-      # command so a failure points at the exact line.
-      - name: Fetch + patch + build + package
+      # shell that exits immediately in CI and runs nothing).
+      - name: Fetch + patch + build
         shell: pwsh
-        env:
-          MOZILLABUILD: C:\mozilla-build\
-          MSYS2_PATH_TYPE: inherit
-          CHERE_INVOKING: "1"
         run: |
-          $script = 'set -euxo pipefail; export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true; git config --show-origin --get core.autocrlf || true; for d in /c/mozilla-build/bin /c/mozilla-build/python3; do [ -d "$d" ] && export PATH="$d:$PATH"; done; cd /c/cb; command -v python3 git curl tar xz sha256sum || true; build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh; build/scripts/package.sh'
-          & $env:MOZBUILD_BASH -l -c $script
-          if ($LASTEXITCODE -ne 0) { throw "build pipeline failed (exit $LASTEXITCODE) — see the log above" }
+          & $env:MOZBUILD_BASH -l -c ($env:CB_PRELUDE + ' build/scripts/fetch-source.sh; build/scripts/apply-patches.sh; build/scripts/build.sh')
+          if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE) — see the log above" }
 
       - name: Report build time + disk
         if: always()
@@ -118,36 +119,145 @@ jobs:
           echo "=== BUILD TIME: $(( (end - ${BUILD_START:-end}) / 60 )) min ==="
           echo "=== disk after ==="; df -h || true
 
-      # Never report success unless the real browser package exists. A loose
-      # "any zip under dist/" check passed on small build side-products once.
-      - name: Verify the browser package was produced
-        shell: pwsh
-        run: |
-          $obj = Get-ChildItem C:\cb\engine -Directory -Filter "obj-*" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $obj) { throw "No engine/obj-* directory — the build produced no output" }
-          $dist = Join-Path $obj.FullName "dist"
-          Write-Host "=== packages in $dist (excluding dist\bin) ==="
-          Get-ChildItem $dist -Recurse -File -Include *.zip, *.exe, *.json, *.txt -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '\\dist\\bin\\' } |
-            ForEach-Object { "{0,10:N1} MB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($dist.Length + 1) }
-          Write-Host "=== dist\bin main binaries ==="
-          Get-ChildItem (Join-Path $dist "bin\*") -File -Include *.exe, xul.dll -ErrorAction SilentlyContinue |
-            ForEach-Object { "{0,10:N1} MB  bin\{1}" -f ($_.Length / 1MB), $_.Name }
-          # The app package is <appname>-<ver>.<locale>.win64.zip (no extra dotted suffix).
-          $pkg = Get-ChildItem $dist -File -Filter "cybrsoft-*.win64.zip" -ErrorAction SilentlyContinue |
-                 Where-Object { $_.Length -gt 50MB }
-          if (-not $pkg) { throw "Browser package cybrsoft-*.win64.zip (>50 MB) not found — see the listing above" }
-          $pkg | ForEach-Object { "PACKAGE OK: {0} ({1:N0} MB)" -f $_.Name, ($_.Length / 1MB) }
-          $inst = Get-ChildItem (Join-Path $dist "install") -Recurse -File -Filter *.exe -ErrorAction SilentlyContinue
-          if ($inst) { $inst | ForEach-Object { "INSTALLER OK: {0} ({1:N0} MB)" -f $_.Name, ($_.Length / 1MB) } }
-          else { Write-Warning "No NSIS installer .exe was produced (portable zip only)" }
-
-      - name: Upload installer
-        if: ${{ inputs.upload_installer }}
+      # ---- Optional: sign the app binaries BEFORE packaging (SignPath) ----
+      - name: Collect binaries to sign
+        if: env.SIGN == 'true'
+        id: tosign
         uses: actions/upload-artifact@v5
         with:
-          name: cybrsoft-browser-windows
+          name: unsigned-binaries
           path: |
-            C:/cb/engine/obj-*/dist/*.zip
-            C:/cb/engine/obj-*/dist/install/**/*.exe
+            C:/cb/engine/obj-cybrsoft-release/dist/bin/*.exe
+            C:/cb/engine/obj-cybrsoft-release/dist/bin/*.dll
           if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign binaries (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.tosign.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: C:/cb/engine/obj-cybrsoft-release/dist/bin
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          & $env:MOZBUILD_BASH -l -c ($env:CB_PRELUDE + ' build/scripts/package.sh zip')
+          if ($LASTEXITCODE -ne 0) { throw "packaging failed (exit $LASTEXITCODE) — see the log above" }
+
+      # Never report success unless the real browser package exists.
+      - name: Verify the browser package
+        id: verify
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:OBJ "dist"
+          Write-Host "=== packages in dist (excluding dist\bin) ==="
+          Get-ChildItem $dist -Recurse -File -Include *.zip, *.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\dist\\bin\\' } |
+            ForEach-Object { "{0,10:N1} MB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($dist.Length + 1) }
+          $pkg = Get-ChildItem $dist -File -Filter "cybrsoft-*.win64.zip" |
+                 Where-Object { $_.Length -gt 50MB } | Select-Object -First 1
+          if (-not $pkg) { throw "Browser package cybrsoft-*.win64.zip (>50 MB) not found — see the listing above" }
+          "PACKAGE OK: {0} ({1:N0} MB)" -f $pkg.Name, ($pkg.Length / 1MB)
+          $ver = $pkg.Name -replace '^cybrsoft-(.+)\.en-US\.win64\.zip$', '$1'
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "signed=$env:SIGN" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v5
+        with:
+          name: cybrsoft-portable
+          path: C:/cb/engine/obj-cybrsoft-release/dist/cybrsoft-*.win64.zip
+          if-no-files-found: error
+          compression-level: 0
+
+      # Separate step so an installer failure shows its own short log, and the
+      # portable zip above is already saved when it does.
+      - name: Build installer (.exe)
+        shell: pwsh
+        run: |
+          & $env:MOZBUILD_BASH -l -c ($env:CB_PRELUDE + ' build/scripts/package.sh installer')
+          if ($LASTEXITCODE -ne 0) { throw "installer build failed (exit $LASTEXITCODE) — see the log above" }
+
+      - name: Collect installer to sign
+        if: env.SIGN == 'true'
+        id: insttosign
+        uses: actions/upload-artifact@v5
+        with:
+          name: unsigned-installer
+          path: C:/cb/engine/obj-cybrsoft-release/dist/cybrsoft-*.installer.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign installer (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.insttosign.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: C:/cb/engine/obj-cybrsoft-release/dist
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v5
+        with:
+          name: cybrsoft-installer
+          path: C:/cb/engine/obj-cybrsoft-release/dist/cybrsoft-*.installer.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  # Publishes the plain .exe on the Releases page (runs on cheap Linux minutes).
+  release:
+    needs: build
+    if: ${{ inputs.publish_release }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          set -euo pipefail
+          ls -laR out
+          exe="$(ls out/cybrsoft-installer/*.exe | head -n1)"
+          zip="$(ls out/cybrsoft-portable/*.zip | head -n1)"
+          mv "$exe" "out/Cybrsoft-Browser-${VERSION}-Setup.exe"
+          mv "$zip" "out/Cybrsoft-Browser-${VERSION}-Portable.zip"
+          ( cd out && sha256sum Cybrsoft-Browser-* > SHA256SUMS.txt )
+          tag="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          if [ "${SIGNED}" = "true" ]; then
+            signnote="Binaries are code-signed."
+          else
+            signnote="**Not code-signed yet.** Windows SmartScreen will say \"Windows protected your PC\" (click *More info → Run anyway*), and Microsoft Defender may flag it as an unknown app. See docs/SIGNING.md."
+          fi
+          cat > notes.md <<EOF
+          Test build of Cybrsoft Browser, built from Firefox ${VERSION}esr source.
+
+          **Download \`Cybrsoft-Browser-${VERSION}-Setup.exe\` and run it.**
+          The portable zip is the same browser without installing.
+
+          ${signnote}
+
+          This is a pre-release for testing, not a stable release.
+          Built by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from commit ${GITHUB_SHA}.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "Cybrsoft Browser ${VERSION} (test build ${GITHUB_RUN_NUMBER})" \
+            --notes-file notes.md \
+            out/Cybrsoft-Browser-*-Setup.exe out/Cybrsoft-Browser-*-Portable.zip out/SHA256SUMS.txt

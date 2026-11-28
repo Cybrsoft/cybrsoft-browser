@@ -135,3 +135,13 @@ the estimates in this doc. Expect to iterate once or twice; that's normal.
 ## Status
 Blacksmith selected; `build-windows.yml` wired. Awaiting owner's Blacksmith
 signup + GitHub App install on the Cybrsoft org, then the first (measurement) run.
+
+## Status update (2026-11-28)
+**First real build succeeded** on Blacksmith (run #21): a ~124 MB portable
+`cybrsoft-153.7.0.en-US.win64.zip` that launches. Follow-ups:
+- The NSIS installer step was broken (`mach build installer` has no top-level
+  target in 153esr). It now calls `browser/installer/windows` `installer`
+  directly, without UPX, and the workflow can publish a GitHub pre-release with
+  the plain setup `.exe`.
+- Windows Defender quarantined the unsigned `cybrsoft.exe`. The fix is code
+  signing; see `docs/SIGNING.md`.
