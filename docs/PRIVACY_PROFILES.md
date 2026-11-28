@@ -1,12 +1,12 @@
 # Privacy profiles
 
-Cybrsoft Browser ships three privacy profiles (ARCHITECTURE §6.3). **Strict is
-the default.** Each profile is a concrete bundle of Gecko prefs plus a
+Cybrsoft Browser ships three privacy profiles (ARCHITECTURE §6.3). The user picks
+one in the first-run setup (**Balanced** is pre-selected). Each profile is a concrete bundle of Gecko prefs plus a
 content-blocker (uBlock Origin) configuration. The bundles live in
 `prefs/profiles/`.
 
 ## At a glance
-| Protection | Strict (default) | Balanced | Custom |
+| Protection | Strict | Balanced (pre-selected) | Custom |
 |-----------|------------------|----------|--------|
 | ETP category | strict | strict | user |
 | Reject 3rd-party trackers + partition (TCP) | ✅ | ✅ | user |
@@ -21,11 +21,17 @@ content-blocker (uBlock Origin) configuration. The bundles live in
 | uBlock Origin lists | aggressive set | default set | user |
 
 ## How switching works
-Selecting a profile (in the first-run wizard or Settings → Privacy) applies that
-bundle's prefs. Choosing **Custom** hands per-feature control to the user and the
-browser stops managing them as a group. The out-of-box defaults in
-`prefs/cybrsoft.js` already equal **Strict**, so a fresh install is Strict with
-no action needed.
+Selecting a profile in the first-run setup (`branding/cybrsoft/firstrun/`)
+applies that bundle's prefs: it sets Firefox's tracking-protection category
+first, then the remaining prefs (RFP, letterboxing, referrer, WebRTC, DoH,
+HTTPS-only). Choosing **Custom** keeps the current defaults and opens
+Settings → Privacy. Applying from Settings → Privacy is not wired yet.
+
+The setup pre-selects **Balanced**. The out-of-box defaults in
+`prefs/cybrsoft.js` (used if the setup is closed) are close to Balanced: ETP
+strict, Total Cookie Protection, FPP, HTTPS-only and DoH, but **no** RFP or
+letterboxing. Strict adds those; it's offered, not forced, because RFP breaks
+more sites (window size, time zone, canvas).
 
 ## Compatibility handling (never silently weaken)
 - When a site breaks, the browser surfaces *which* protection is the likely

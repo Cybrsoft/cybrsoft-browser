@@ -20,7 +20,7 @@ distribution.
 | `branding/cybrsoft/` | product identity | `--with-branding` (in `mozconfig.windows`); installed by `build/scripts/install-branding.sh` (unofficial base + our overlay) |
 | `theme/cybrsoft/tokens.css` + `userChrome.css` | chrome theme | ship into profile `chrome/` with legacy stylesheets pref **or** a **patch** loading it as a built-in stylesheet (preferred — no per-profile setup) |
 | `pages/newtab/` | `about:cybrsoft-home` (new tab) | **patch**: register the `about:` page + set `browser.newtabpage` to it |
-| `pages/onboarding/` | first-run page | **patch**: register `about:cybrsoft-welcome`; shown on first run |
+| `branding/cybrsoft/firstrun/` | first-run setup | **done**: packaged by `install-branding.sh` as `chrome://cybrsoft/content/welcome.html` (own chrome package, not web-accessible), opened via `startup.homepage_welcome_url` |
 | `pages/settings/` | `about:preferences` replacement/extension | **patch**: register page; bind controls to real prefs + profile bundles |
 | `pages/dashboard/` | `about:cybrsoft-privacy` + toolbar panel | **patch**: register page; **bind to real data** (content-blocking log, uBO logger, permissions/cookie managers) |
 | `pages/errors/` | neterror theming | **patch**: Cybrsoft `aboutNetError` styling/strings |

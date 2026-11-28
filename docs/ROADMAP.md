@@ -34,7 +34,7 @@ magnitude for a small team** and assume the engine decision in `ARCHITECTURE.md`
 - [~] Toolbar restyle + privacy control — `userChrome.css` (pending build-wiring)
 - [x] New-tab page (minimal default, opt-in widgets) — `pages/newtab/`
 - [x] Settings UI (prototype) — `pages/settings/`
-- [x] First-run onboarding (search-engine choice, profile, theme, tab layout) — `pages/onboarding/`
+- [x] First-run setup (search-engine choice, privacy level, theme, tab layout) — `branding/cybrsoft/firstrun/`, shipped in the browser as `chrome://cybrsoft/content/welcome.html` (applies choices for real; first confirmation in a CI build pending)
 **Exit:** the browser *looks and onboards* like a Cybrsoft product.
 *Status: UI prototypes complete; wiring into `about:` pages needs the build (B1).*
 

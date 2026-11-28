@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Cybrsoft Browser first-run setup.
+     Shipped as chrome://cybrsoft/content/welcome.html (privileged, NOT
+     content-accessible) and opened once on a new profile via
+     startup.homepage_welcome_url. No remote resources, no inline script. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Cybrsoft Browser</title>
+<link rel="stylesheet" href="welcome.css">
+<script src="welcome-profiles.js"></script>
+<script src="welcome.js" defer></script>
+</head>
+<body>
+<main class="card" aria-labelledby="title">
+  <header class="hero">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#EE5A2F"/><g transform="translate(32 32) scale(1.45) translate(-69.2 -24.4)"><path d="M58.5 12 H72.8 A6.15 6.15 0 0 1 72.8 24.3 H58.5 M72.8 24.3 A6.25 6.25 0 0 1 72.8 36.8 H58.5" fill="none" stroke="#F0CD72" stroke-width="3.4"/></g></svg>
+    <div>
+      <h1 id="title">Welcome to Cybrsoft Browser</h1>
+      <p>No account. No telemetry. Let's set it up your way.</p>
+    </div>
+  </header>
+  <div class="steps" id="dots" aria-hidden="true"></div>
+  <div class="banner" id="banner" hidden></div>
+  <section class="body" id="body" aria-live="polite"></section>
+  <footer class="foot">
+    <button type="button" class="ghost" id="back" data-go="-1">Back</button>
+    <span class="spacer"></span>
+    <button type="button" class="primary" id="next" data-go="1">Continue</button>
+  </footer>
+  <p class="note">You can change all of this later in Settings. Nothing here is sent anywhere.</p>
+</main>
+</body>
+</html>

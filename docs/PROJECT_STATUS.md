@@ -39,11 +39,17 @@ spec §21. **No feature is listed as complete without executed tests.**
 
 **Phase 4 (config-level)**
 - Privacy profiles: `prefs/profiles/{strict,balanced,custom}.js` +
-  `docs/PRIVACY_PROFILES.md` (Strict default)
+  `docs/PRIVACY_PROFILES.md` (chosen in first-run setup; Balanced pre-selected)
 - uBlock Origin bundling plan: `extensions-bundled/README.md`
 
+**First-run setup (built into the browser)**
+- `branding/cybrsoft/firstrun/`: opens once on a new profile and applies the
+  chosen search engine, privacy level, theme and tab layout through the
+  browser's own services. Tested with mocked services; first check in a real
+  CI build pending.
+
 **Phase 3 UI (working prototypes, not yet engine-wired)**
-- `pages/onboarding/` first-run wizard, `pages/newtab/`, `pages/settings/`,
+- `pages/newtab/`, `pages/settings/`,
   `pages/search-engines.json` (no imposed default)
 - `pages/errors/` Cybrsoft error pages (DNS, offline, timeout, cert, malicious,
   protection block)

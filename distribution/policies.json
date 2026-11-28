@@ -17,7 +17,22 @@
     "DisablePocket": true,
     "DisableFeedbackCommands": true,
     "SearchEngines": {
-      "Default": "DuckDuckGo"
+      "Default": "DuckDuckGo",
+      "Add": [
+        {
+          "Name": "Brave Search",
+          "URLTemplate": "https://search.brave.com/search?q={searchTerms}",
+          "SuggestURLTemplate": "https://search.brave.com/api/suggest?q={searchTerms}",
+          "Method": "GET",
+          "Description": "Brave Search: independent, privacy-focused index"
+        },
+        {
+          "Name": "Startpage",
+          "URLTemplate": "https://www.startpage.com/sp/search?query={searchTerms}",
+          "Method": "GET",
+          "Description": "Startpage: Google results without tracking"
+        }
+      ]
     },
     "FirefoxHome": {
       "SponsoredTopSites": false,

@@ -58,3 +58,24 @@ Start tiles, About panel, installer bitmaps) and `theme-overrides/` (Mozilla
 fox artwork elsewhere in the theme: sidebar logo, window icon, AI/sidebar
 mascots, private-browsing logo). `install-branding.sh` copies both in and
 fails if an upstream counterpart disappears.
+
+## First-run setup (`firstrun/`)
+`welcome.html`, `welcome.css` and `welcome.js` are the setup screen shown once
+on a new profile. `install-branding.sh` packages them as
+`chrome://cybrsoft/content/welcome.html`, in their own chrome package that web
+pages can't load or frame, and generates `welcome-profiles.js` from
+`prefs/profiles/{strict,balanced}.js`. The branding prefs point
+`startup.homepage_welcome_url` at it.
+
+It applies each choice through the browser's own services and shows any step
+that failed:
+- **Search engine.** Sets the default through the search service, for private
+  windows too. Brave Search and Startpage are added by
+  `distribution/policies.json`; DuckDuckGo stays the fallback default if setup
+  is closed.
+- **Privacy level.** See `docs/PRIVACY_PROFILES.md`.
+- **Theme.** Enables the built-in system, light or dark theme.
+- **Tabs.** Sets `sidebar.verticalTabs` and, for vertical, `sidebar.revamp`.
+
+To open it again, type `chrome://cybrsoft/content/welcome.html` in the address
+bar. Opened outside the browser it runs in preview mode and applies nothing.

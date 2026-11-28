@@ -7,7 +7,7 @@ built from Firefox's HTML/JS frontend and styled with the design tokens
 
 | Page | File | Purpose |
 |------|------|---------|
-| First-run onboarding | `onboarding/index.html` | Search-engine choice (no imposed default), privacy level, theme, tab layout |
+| First-run setup | moved to `branding/cybrsoft/firstrun/` | Now built into the browser (see `branding/cybrsoft/README.md`) |
 | New tab | `newtab/index.html` | Minimal default: search + optional shortcuts + real-data protection indicator |
 | Settings | `settings/index.html` | Privacy (applies the profile bundles), Appearance, Search, Tabs/Workspaces, Downloads, Updates, Backup, Extensions, About |
 | Privacy dashboard (full) | `dashboard/index.html` | Flagship (spec §9): blocked trackers/ads/fingerprinters, why-blocked, per-site controls, cookies, permissions |
