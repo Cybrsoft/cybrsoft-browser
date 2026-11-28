@@ -130,7 +130,7 @@ jobs:
 
       - name: Upload installer
         if: ${{ inputs.upload_installer }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: cybrsoft-browser-windows
           path: |
