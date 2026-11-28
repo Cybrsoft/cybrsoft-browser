@@ -1,0 +1,10 @@
+# Extensions bundled with Cybrsoft Browser (installed into each profile on
+# first start via distribution/extensions; the user can disable or remove them).
+#
+# Format: <add-on id> <version> <download url> <sha256 of the file>
+# Files must be the AMO-signed release, used unmodified. The build downloads
+# each one, checks the SHA-256 and FAILS on any mismatch.
+#
+# To bump: change version + url, download the file, put its sha256sum here,
+# and check it's still signed by "Mozilla AMO Production Signing Service".
+uBlock0@raymondhill.net 1.77.4 https://github.com/gorhill/uBlock/releases/download/1.77.4/uBlock0_1.77.4.firefox.signed.xpi 5ffd52b863d5a02a639423e90252f7a7f8866c5599e360970f4d1f69dfc4b74a

@@ -54,6 +54,26 @@ check "good patch applies clean"    'git -C "${SB}" apply --check "${SB}/good.pa
 check "bad patch is detected as conflict" '! git -C "${SB}" apply --check "${SB}/bad.patch" 2>/dev/null'
 rm -rf "${SB}"
 
+log "4) bundled extensions: pinned fetch + hash verification"
+FX="${CB_ROOT}/.cache/selftest-ext"; rm -rf "${FX}"; mkdir -p "${FX}/out"
+printf 'fake xpi payload\n' > "${FX}/test.xpi"
+GOOD="$(sha256sum "${FX}/test.xpi" | awk '{print $1}')"
+URL="file://${FX}/test.xpi"
+printf '# fixture\n\n  test@x 1.0 %s %s  \n' "${URL}" "${GOOD}" > "${FX}/good.lock"
+printf 'test@x 1.0 %s %s\n' "${URL}" "0000000000000000000000000000000000000000000000000000000000000000" > "${FX}/bad.lock"
+FETCH="${CB_ROOT}/build/scripts/fetch-extensions.sh"
+check "good hash fetches" \
+  'bash "${FETCH}" "${FX}/good.lock" "${FX}/out" >/dev/null 2>&1 && [ -f "${FX}/out/test@x.xpi" ]'
+rm -f "${FX}/out/"*
+check "wrong hash fails and leaves nothing" \
+  '! bash "${FETCH}" "${FX}/bad.lock" "${FX}/out" >/dev/null 2>&1 && [ ! -e "${FX}/out/test@x.xpi" ] && [ ! -e "${FX}/out/test@x.xpi.part" ]'
+printf 'stale garbage\n' > "${FX}/out/test@x.xpi"
+check "stale cache is replaced" \
+  'bash "${FETCH}" "${FX}/good.lock" "${FX}/out" >/dev/null 2>&1 && [ "$(sha256sum "${FX}/out/test@x.xpi" | awk "{print \$1}")" = "${GOOD}" ]'
+check "real lock pins exactly uBlock Origin" \
+  '[ "$(grep -vE "^\s*(#|$)" "${CB_ROOT}/config/extensions.lock" | awk "{print \$1}")" = "uBlock0@raymondhill.net" ]'
+rm -rf "${FX}"
+
 echo "------------------------------------------------------------"
 echo " selftest: ${pass} passed, ${fail} failed"
 echo "------------------------------------------------------------"
