@@ -1,0 +1,74 @@
+# One-time: rename the early test releases (v153.7.0-buildNN) to Cybrsoft
+# version numbers (v0.2.0 …), with CHANGELOG.md notes and renamed files.
+# Safe to run more than once: releases already renamed are skipped.
+# Run it from Actions → rename-old-releases → Run workflow.
+
+name: rename-old-releases
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rename releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # old tag            new version
+          map="v153.7.0-build25 0.2.0
+          v153.7.0-build26 0.3.0
+          v153.7.0-build27 0.4.0
+          v153.7.0-build29 0.5.0"
+          echo "$map" | while read -r old ver; do
+            new="v${ver}"
+            if ! gh release view "$old" --repo "$R" >/dev/null 2>&1; then
+              echo "skip $old (no such release; already renamed?)"
+              continue
+            fi
+            if gh release view "$new" --repo "$R" >/dev/null 2>&1; then
+              echo "::error::$new already exists; not renaming $old"
+              exit 1
+            fi
+            echo "== $old -> $new"
+            # 1) New tag on the SAME commit as the old one (not current main).
+            sha="$(gh api "repos/$R/git/ref/tags/$old" --jq .object.sha)"
+            typ="$(gh api "repos/$R/git/ref/tags/$old" --jq .object.type)"
+            if [ "$typ" = "tag" ]; then sha="$(gh api "repos/$R/git/tags/$sha" --jq .object.sha)"; fi
+            gh api -X POST "repos/$R/git/refs" -f ref="refs/tags/$new" -f sha="$sha" >/dev/null
+            # 2) Point the release at it, new title + notes.
+            build="${old##*-build}"
+            {
+              echo "## What's in ${ver}"
+              bash build/scripts/release-notes.sh "$ver"
+              echo
+              echo "---"
+              echo "Based on Firefox 153.7.0 ESR. Originally published as test build ${build} (\`${old}\`)."
+              echo
+              echo "**Not code-signed.** Windows SmartScreen may warn (More info → Run anyway). Newer releases are better to install."
+            } > notes.md
+            gh release edit "$old" --repo "$R" --tag "$new" --title "Cybrsoft Browser ${ver}" --notes-file notes.md
+            # 3) Rename the downloads: Cybrsoft-Browser-153.7.0-* -> Cybrsoft-Browser-<ver>-*
+            gh api "repos/$R/releases/tags/$new" --jq '.assets[] | "\(.id) \(.name)"' | while read -r id name; do
+              newname="${name/Cybrsoft-Browser-153.7.0-/Cybrsoft-Browser-${ver}-}"
+              if [ "$name" = "SHA256SUMS.txt" ]; then
+                gh release download "$new" --repo "$R" --pattern SHA256SUMS.txt --dir sums --clobber
+                sed -i "s/Cybrsoft-Browser-153\.7\.0-/Cybrsoft-Browser-${ver}-/" sums/SHA256SUMS.txt
+                gh release upload "$new" --repo "$R" sums/SHA256SUMS.txt --clobber
+                rm -rf sums
+              elif [ "$newname" != "$name" ]; then
+                gh api -X PATCH "repos/$R/releases/assets/$id" -f name="$newname" >/dev/null
+                echo "   $name -> $newname"
+              fi
+            done
+            # 4) Remove the old tag.
+            gh api -X DELETE "repos/$R/git/refs/tags/$old"
+            echo "   done"
+          done
+          gh release list --repo "$R" --limit 20
