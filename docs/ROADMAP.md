@@ -58,7 +58,7 @@ magnitude for a small team** and assume the engine decision in `ARCHITECTURE.md`
 
 ## Phase 6 — Advanced features
 - [x] **Privacy dashboard** (real data) — `about:protections` replaced by `branding/cybrsoft/dashboard/` (patch 0004): week/month/all stats, per-day chart by kind, highlights, live protection status. First CI confirmation pending. Per-site toolbar panel: not planned for now
-- [~] Workspaces (real state) — tested state engine `src/workspaces/` (20 tests); UI binding needs build
+- [ ] Workspaces — **deferred (2026-11-29)**: Firefox 153's built-in tab groups cover it for now. The tested state engine in `src/workspaces/` stays for later
 - [ ] Vertical tabs (enable + restyle native)
 - [ ] Verify inherited: Reader, pdf.js, PiP, translation (Bergamot), downloads
 - [x] Import/export + encrypted local backup module — `tools/backup/` (11/11 tests)
