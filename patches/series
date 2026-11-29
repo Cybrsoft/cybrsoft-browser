@@ -18,3 +18,7 @@
 
 # Hidden by CSS: the password manager's settings, app-menu and context-menu UI.
 0002-remove-password-manager-ui.patch
+
+# Upstream packages distribution/ (policies.json, bundled uBlock Origin) only
+# for Mozilla-built binaries; ship it in ours.
+0003-package-distribution-dir.patch

@@ -1,0 +1,20 @@
+Subject: [PATCH] Always package distribution/ (policies + bundled extensions)
+
+Upstream packages @RESPATH@/distribution/* only when BUILT_BY_MOZILLA, so
+our distribution/policies.json and distribution/extensions/*.xpi were silently
+left out of every Cybrsoft package (caught by the CI zip check, run #28).
+
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index 5936f8a..7f716ad 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -462,6 +462,7 @@ bin/libfreebl_64int_3.so
+ @BINPATH@/desktop-launcher/desktop-launcher@BIN_SUFFIX@
+ #endif
+ 
+-#if defined(BUILT_BY_MOZILLA)
++; Cybrsoft: always ship distribution/ (enterprise policies.json and the
++; bundled, SHA-256-pinned uBlock Origin). Upstream only packages it for
++; Mozilla-built binaries (BUILT_BY_MOZILLA).
+ @RESPATH@/distribution/*
+-#endif
