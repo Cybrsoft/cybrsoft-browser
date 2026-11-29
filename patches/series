@@ -22,3 +22,6 @@
 # Upstream packages distribution/ (policies.json, bundled uBlock Origin) only
 # for Mozilla-built binaries; ship it in ours.
 0003-package-distribution-dir.patch
+
+# about:protections -> the Cybrsoft privacy dashboard (branding/cybrsoft/dashboard).
+0004-about-protections-cybrsoft-dashboard.patch

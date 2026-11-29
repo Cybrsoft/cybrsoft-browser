@@ -61,6 +61,12 @@ spec §21. **No feature is listed as complete without executed tests.**
   `chrome://` module URL). Fallback: a one-line patch adding the entry to
   `browser/components/BrowserComponents.manifest`.
 
+**Privacy dashboard (built into the browser)**
+- `branding/cybrsoft/dashboard/` served as `about:protections` (patch 0004,
+  replacing Firefox's page): week/month/all stats, per-day chart by kind,
+  highlights, live protection status, how we count. Module + page tests pass.
+  First CI confirmation pending.
+
 **Phase 3 UI (working prototypes, not yet engine-wired)**
 - `pages/settings/`,
   `pages/search-engines.json` (no imposed default)
@@ -69,8 +75,6 @@ spec §21. **No feature is listed as complete without executed tests.**
 - `config/keyboard-shortcuts.json` + `docs/KEYBOARD_SHORTCUTS.md` (customizable)
 
 **Phase 6 — advanced features**
-- **Privacy dashboard** (flagship): `pages/dashboard/index.html` (full) +
-  `pages/dashboard/panel.html` (toolbar) — real-data design, sample data labelled
 - **Backup/export**: `tools/backup/` isomorphic Web Crypto impl + `docs/BACKUP_FORMAT.md`
   — **11/11 tests passing** (encryption, wrong-password, tamper detection)
 

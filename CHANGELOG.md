@@ -5,6 +5,16 @@ new version (set in `config/cybrsoft.conf` → `CB_VERSION`), and its section
 below becomes the release notes on GitHub. The Firefox ESR version it's based on
 is listed in each release.
 
+## 0.6.0 — 2026-11-29
+- **New privacy dashboard** (`about:protections`, or click the stats on the new tab). It replaces Firefox's protections page and shows:
+  - your three numbers for this week, this month or all time;
+  - a chart of what was blocked each day, split by kind;
+  - totals per kind (trackers, tracking cookies, fingerprinters, social trackers, cryptominers) with a short explanation of each;
+  - highlights (busiest day, daily average);
+  - **What's protecting you**: a live check of tracking protection, HTTPS-only, encrypted DNS, fingerprinting protection, uBlock Origin and cookie-banner rejection, with a link to change each;
+  - how each number is counted.
+- The chart has a table view and works with the keyboard.
+
 ## 0.5.1 — 2026-11-29
 - Releases are now named by Cybrsoft's own version number (e.g. "Cybrsoft Browser 0.5.1") with these notes, instead of the Firefox version plus a build number. Older releases were renamed to match.
 - No changes to the browser itself.

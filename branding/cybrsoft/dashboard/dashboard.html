@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <!-- Cybrsoft privacy dashboard: chrome://cybrsoft/content/dashboard.html,
      served as about:protections (patches/0004). Data: modules/Stats.sys.mjs
-     getDashboard(). No remote resources, no inline script. -->
+     getDashboard(). No remote resources, no inline script.
+     Links are absolute chrome:// URLs and the CSP allows chrome:, because the
+     document URL is about:protections (relative paths and 'self' would point
+     at about:). tools/branding/dashboard-test.cjs rewrites them for file://. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+      content="default-src 'none'; script-src chrome:; style-src chrome:; img-src chrome: data:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy dashboard</title>
-<link rel="stylesheet" href="dashboard.css">
-<script src="dashboard.js" defer></script>
+<link rel="stylesheet" href="chrome://cybrsoft/content/dashboard.css">
+<script src="chrome://cybrsoft/content/dashboard.js" defer></script>
 </head>
 <body data-state="loading">
 <main>

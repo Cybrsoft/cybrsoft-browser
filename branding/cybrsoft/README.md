@@ -115,3 +115,22 @@ If a source fails, the page shows "—", never a guess.
 - `node branding/cybrsoft/modules/test-privileged.mjs`: modules, with Firefox
   mocked.
 - `node tools/branding/newtab-test.cjs`: the page, with Playwright.
+
+## Privacy dashboard (`dashboard/`)
+`chrome://cybrsoft/content/dashboard.html`, served as **`about:protections`**.
+`patches/0004` points Firefox's protections page at it. It loads in the parent
+process with chrome privileges (like `about:preferences`), and web pages can't
+link to it. Because its document URL is `about:protections`, the page loads
+its CSS and JS from absolute `chrome://` URLs, and its CSP allows `chrome:`.
+
+What it shows comes from `Stats.getDashboard(range)` (`modules/Stats.sys.mjs`):
+- the headline numbers;
+- a per-day chart stacked by kind (per week or per month on All);
+- totals by kind and highlights;
+- live protection status, read from prefs and the add-on manager.
+
+The range is stored in `cybrsoft.dashboard.range`. Kind colours were checked
+with the dataviz palette validator. The chart has a legend, tooltips (hover or
+keyboard focus) and a table view.
+
+Test: `node tools/branding/dashboard-test.cjs`.

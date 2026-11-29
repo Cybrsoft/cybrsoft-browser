@@ -74,18 +74,21 @@ fi
 # 1c2) Cybrsoft pages + startup modules -> chrome://cybrsoft/content/...
 #   firstrun/  welcome.html  (first-run setup)
 #   newtab/    newtab.html   (new tab + home page)
+#   dashboard/ dashboard.html (privacy dashboard, served as about:protections
+#              by patches/0004)
 #   modules/   *.sys.mjs     (startup module, stats, site counter)
 # Their own chrome package, deliberately WITHOUT contentaccessible (unlike
 # "branding"), so web pages can't load or frame these privileged pages.
 log "  - Cybrsoft pages and startup modules"
 FR="${SRC}/firstrun"
 for f in "${FR}/welcome.html" "${FR}/welcome.css" "${FR}/welcome.js" \
-         "${SRC}/newtab/newtab.html" "${SRC}/modules/CybrsoftStartup.sys.mjs"; do
+         "${SRC}/newtab/newtab.html" "${SRC}/dashboard/dashboard.html" \
+         "${SRC}/modules/CybrsoftStartup.sys.mjs"; do
   [ -f "${f}" ] || die "Cybrsoft page/module file missing: ${f}"
 done
 CBDIR="${DEST}/content/cybrsoft"
 rm -rf "${CBDIR}"; mkdir -p "${CBDIR}/modules"
-cp "${FR}/"* "${SRC}/newtab/"* "${CBDIR}/"
+cp "${FR}/"* "${SRC}/newtab/"* "${SRC}/dashboard/"* "${CBDIR}/"
 for f in "${SRC}/modules/"*.sys.mjs; do
   case "${f##*/}" in test*) continue ;; esac
   cp "${f}" "${CBDIR}/modules/"

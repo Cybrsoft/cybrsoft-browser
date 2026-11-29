@@ -8,7 +8,16 @@ const root = path.resolve(__dirname, "../..");
 const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "dash-shots-"));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dash-"));
 for (const f of fs.readdirSync(path.join(root, "branding/cybrsoft/dashboard"))) {
-  fs.copyFileSync(path.join(root, "branding/cybrsoft/dashboard", f), path.join(dir, f));
+  let body = fs.readFileSync(path.join(root, "branding/cybrsoft/dashboard", f), "utf8");
+  // The page is served as about:protections, so it uses absolute chrome:// URLs
+  // and a chrome: CSP. Map them to the local copy for this file:// test.
+  if (f.endsWith(".html")) {
+    if (!body.includes('href="chrome://cybrsoft/content/dashboard.css"') || !body.includes('src="chrome://cybrsoft/content/dashboard.js"')) {
+      throw new Error("dashboard.html must load its CSS/JS from chrome://cybrsoft/content/ (it is served as about:protections)");
+    }
+    body = body.replaceAll("chrome://cybrsoft/content/", "").replaceAll("chrome:", "'self'");
+  }
+  fs.writeFileSync(path.join(dir, f), body);
 }
 const url = "file://" + path.join(dir, "dashboard.html");
 

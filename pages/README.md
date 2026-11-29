@@ -10,8 +10,7 @@ built from Firefox's HTML/JS frontend and styled with the design tokens
 | First-run setup | moved to `branding/cybrsoft/firstrun/` | Now built into the browser (see `branding/cybrsoft/README.md`) |
 | New tab | moved to `branding/cybrsoft/newtab/` | Now built into the browser: logo + week/all-time privacy stats (see `branding/cybrsoft/README.md`) |
 | Settings | `settings/index.html` | Privacy (applies the profile bundles), Appearance, Search, Tabs/Workspaces, Downloads, Updates, Backup, Extensions, About |
-| Privacy dashboard (full) | `dashboard/index.html` | Flagship (spec §9): blocked trackers/ads/fingerprinters, why-blocked, per-site controls, cookies, permissions |
-| Privacy panel (toolbar) | `dashboard/panel.html` | Compact popup: this-site counts, quick pause, report breakage, link to full dashboard |
+| Privacy dashboard | moved to `branding/cybrsoft/dashboard/` | Built into the browser as `about:protections` (see `branding/cybrsoft/README.md`) |
 | Error pages | `errors/index.html` | Cybrsoft-styled error states: DNS, offline, timeout, cert error, malicious-site block, protection block |
 | Search engines | `search-engines.json` | The engine list the wizard/settings read; `default: null` (user must choose) |
 

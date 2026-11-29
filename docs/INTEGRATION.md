@@ -22,7 +22,7 @@ distribution.
 | `branding/cybrsoft/newtab/` | new tab + home | **done**: `chrome://cybrsoft/content/newtab.html`, set by `modules/CybrsoftStartup.sys.mjs` (startup category, no source patch) |
 | `branding/cybrsoft/firstrun/` | first-run setup | **done**: packaged by `install-branding.sh` as `chrome://cybrsoft/content/welcome.html` (own chrome package, not web-accessible), opened via `startup.homepage_welcome_url` |
 | `pages/settings/` | `about:preferences` replacement/extension | **patch**: register page; bind controls to real prefs + profile bundles |
-| `pages/dashboard/` | `about:cybrsoft-privacy` + toolbar panel | **patch**: register page; **bind to real data** (content-blocking log, uBO logger, permissions/cookie managers) |
+| `branding/cybrsoft/dashboard/` | `about:protections` | **done**: patch 0004 points `about:protections` at `chrome://cybrsoft/content/dashboard.html`; data from `modules/Stats.sys.mjs` |
 | `pages/errors/` | neterror theming | **patch**: Cybrsoft `aboutNetError` styling/strings |
 | `pages/search-engines.json` | search config | packaged; read by onboarding/settings; applied via the search service |
 | `config/keyboard-shortcuts.json` | default accelerators | packaged; registered as chrome commands; user overrides stored in profile |
