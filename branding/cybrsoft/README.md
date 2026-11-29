@@ -134,3 +134,11 @@ with the dataviz palette validator. The chart has a legend, tooltips (hover or
 keyboard focus) and a table view.
 
 Test: `node tools/branding/dashboard-test.cjs`.
+
+## Update-signing certificates (`update-certs/`)
+`primary.der` and `secondary.der` are the public certificates the updater
+trusts. `install-branding.sh` installs them over
+`toolkit/mozapps/update/updater/release_{primary,secondary}.der`. The
+`.pub.pem` copies are used to verify signatures in CI. These files are created
+once by the `setup-update-signing` workflow; until then builds stop with a
+message pointing to `docs/UPDATES.md`. The private keys are never in the repo.

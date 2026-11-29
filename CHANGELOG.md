@@ -5,6 +5,12 @@ new version (set in `config/cybrsoft.conf` → `CB_VERSION`), and its section
 below becomes the release notes on GitHub. The Firefox ESR version it's based on
 is listed in each release.
 
+## 0.7.0 — 2026-11-29
+- **In-browser updates.** Cybrsoft now checks for new versions once a day, downloads them in the background and offers "Restart to update". You can also check by hand in Settings → General → Updates.
+- Updates are signed with Cybrsoft's own key. The browser rejects anything else, including Firefox's own updates.
+- Windows asks once for permission when an update is applied, until Cybrsoft's programs are code-signed.
+- **Install this version by hand once.** Later versions arrive inside the browser.
+
 ## 0.6.0 — 2026-11-29
 - **New privacy dashboard** (`about:protections`, or click the stats on the new tab). It replaces Firefox's protections page and shows:
   - your three numbers for this week, this month or all time;

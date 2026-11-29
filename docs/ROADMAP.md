@@ -69,7 +69,7 @@ magnitude for a small team** and assume the engine decision in `ARCHITECTURE.md`
 - [ ] Security review + dependency audit
 - [ ] **Network audit:** packet-prove no browsing data / IDs leave device (§6.2)
 - [ ] Performance + memory testing under realistic multi-tab load
-- [ ] Signed-update pipeline (MAR + server) end-to-end
+- [~] Signed-update pipeline (MAR + feed) — built in 0.7.0 (`docs/UPDATES.md`): own signing keys, signed + double-verified MARs, GitHub-hosted feed. Pending: one-time key setup, then the first real update (0.7.0 → next) as the end-to-end proof
 - [ ] Backup/recovery + website-compatibility testing
 **Exit:** measured performance, verified-clean network, working signed updates.
 

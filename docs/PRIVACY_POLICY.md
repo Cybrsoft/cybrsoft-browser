@@ -31,13 +31,15 @@ browsing history, but the remote server sees your IP address.
 | Bundled uBlock Origin: filter-list updates | The list publishers (e.g. EasyList, uBlock's own lists on GitHub/jsDelivr) | On | uBlock Origin dashboard → Filter lists |
 | Bundled uBlock Origin: extension updates | addons.mozilla.org | On | Add-ons Manager → uBlock Origin → Allow automatic updates |
 | Cookie-banner rules (reject banners automatically) | Mozilla Remote Settings | On | Settings → Privacy & Security → Cookie banner blocking |
+| Update check, once a day (no ID, no personal data) | `raw.githubusercontent.com` (Cybrsoft's update feed on GitHub) | On | Settings → General → Updates |
+| Downloading an update, when there is one | `github.com` / `objects.githubusercontent.com` | On | Settings → General → Updates |
 | Search suggestions, only for the search engine **you** choose | The search engine you chose | Only after you pick one | Settings → Search |
 
 ⚠️ **This table is still being verified.** It is based on Firefox's defaults
 and our configuration, and will be confirmed by recording the network traffic
 of a fresh Cybrsoft Browser profile. Anything the recording finds that isn't
-listed here will be added or turned off. Browser updates are not delivered
-automatically yet; there is no Cybrsoft update server.
+listed here will be added or turned off. Updates come from Cybrsoft's own
+signed feed on GitHub (see `docs/UPDATES.md`).
 
 ## Data kept on your computer
 - **New-tab stats** (`cybrsoft-stats.json` in your profile). To count *different*

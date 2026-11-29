@@ -107,7 +107,7 @@ spec §21. **No feature is listed as complete without executed tests.**
 - Build infrastructure (B1) deferred — **maintainer PC lacks 40 GB; builds run
   in cloud CI, not locally.** Options in `BUILD_INFRA.md`; not needed for Phase 2
   source work
-- Release-time blockers open: code-signing cert (B2), update server (B4)
+- Release-time blockers open: code-signing cert (B2). Update server (B4): built in 0.7.0 (signed MARs + GitHub-hosted feed, `docs/UPDATES.md`); needs the one-time key setup and a first real update to confirm
 
 ## Not started
 - First actual **compiled binary** — needs build infra (B1); tooling is ready
