@@ -298,6 +298,8 @@ jobs:
           VERSION: ${{ needs.pre.outputs.cyb_version }}
           FF_VERSION: ${{ needs.build.outputs.version }}
           SIGNED: ${{ needs.build.outputs.signed }}
+          UPDATE: ${{ needs.build.outputs.update }}
+          UPDATE_OUTCOME: ${{ needs.build.outputs.update_outcome }}
         run: |
           set -euo pipefail
           ls -laR out
@@ -305,6 +307,17 @@ jobs:
           zip="$(ls out/cybrsoft-portable/*.zip | head -n1)"
           mv "$exe" "out/Cybrsoft-Browser-${VERSION}-Setup.exe"
           mv "$zip" "out/Cybrsoft-Browser-${VERSION}-Portable.zip"
+          mar=""
+          if [ "${UPDATE}" = "true" ]; then
+            mar="$(ls out/cybrsoft-update/*.complete.mar | head -n1)"
+            mv "$mar" "out/Cybrsoft-Browser-${VERSION}.complete.mar"
+            mar="out/Cybrsoft-Browser-${VERSION}.complete.mar"
+            updnote="**Updates:** this version can update itself from inside the browser (Settings → General → Updates)."
+          elif [ "${UPDATE_OUTCOME}" = "failure" ]; then
+            updnote="**No in-browser update for this release:** making the signed update file failed (see the build log)."
+          else
+            updnote="**No in-browser update for this release** (update signing isn't set up; see docs/UPDATES.md)."
+          fi
           ( cd out && sha256sum Cybrsoft-Browser-* > SHA256SUMS.txt )
           tag="v${VERSION}"
           changes="$(bash build/scripts/release-notes.sh "${VERSION}")"
@@ -325,10 +338,44 @@ jobs:
 
           ${signnote}
 
+          ${updnote}
+
           This is a pre-release for testing, not a stable release.
           Built by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from commit ${GITHUB_SHA}.
           EOF
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Cybrsoft Browser ${VERSION}" \
             --notes-file notes.md \
-            out/Cybrsoft-Browser-*-Setup.exe out/Cybrsoft-Browser-*-Portable.zip out/SHA256SUMS.txt
+            out/Cybrsoft-Browser-*-Setup.exe out/Cybrsoft-Browser-*-Portable.zip out/SHA256SUMS.txt \
+            ${mar:+"$mar"}
+
+      # Point browsers at this release: updates/release/update.xml on main is
+      # the feed every Cybrsoft build checks (app.update.url).
+      - name: Publish update feed
+        if: needs.build.outputs.update == 'true'
+        env:
+          VERSION: ${{ needs.pre.outputs.cyb_version }}
+          R: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 tools/update/make_feed.py \
+            --zip "out/Cybrsoft-Browser-${VERSION}-Portable.zip" \
+            --mar "out/Cybrsoft-Browser-${VERSION}.complete.mar" \
+            --version "${VERSION}" \
+            --url "https://github.com/${R}/releases/download/v${VERSION}/Cybrsoft-Browser-${VERSION}.complete.mar" \
+            --details "https://github.com/${R}/releases/tag/v${VERSION}" \
+            --out "$RUNNER_TEMP/update.xml"
+          cat "$RUNNER_TEMP/update.xml"
+          git config user.name "Cybrsoft"
+          git config user.email "273514969+BenDaDev@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch origin main
+            git checkout -B feed origin/main
+            mkdir -p updates/release
+            cp "$RUNNER_TEMP/update.xml" updates/release/update.xml
+            git add updates/release/update.xml
+            git commit -m "Update feed: Cybrsoft Browser ${VERSION}" || { echo "feed unchanged"; exit 0; }
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::could not push the update feed"; exit 1
