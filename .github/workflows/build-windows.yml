@@ -56,6 +56,12 @@ jobs:
           . config/cybrsoft.conf
           test -f build/mozconfig.windows
           bash build/scripts/release-notes.sh > /dev/null
+          for c in primary secondary; do
+            if [ ! -f "branding/cybrsoft/update-certs/${c}.der" ]; then
+              echo "::error::Update-signing certificates are missing. Run the one-time 'setup-update-signing' workflow first (docs/UPDATES.md), then start this build again."
+              exit 1
+            fi
+          done
           echo "Will build Cybrsoft Browser ${CB_VERSION} from Firefox ${CB_FIREFOX_VERSION}${CB_UPSTREAM_CHANNEL}"
           if [ "${PUBLISH}" = "true" ] && gh release view "v${CB_VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "::error::Release v${CB_VERSION} already exists. Bump CB_VERSION in config/cybrsoft.conf and add a CHANGELOG.md section."
