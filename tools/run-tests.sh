@@ -17,6 +17,12 @@ for t in tools/backup/test.mjs src/*/test.mjs branding/cybrsoft/modules/test*.mj
   if node "$t" >/dev/null; then echo "ok"; else echo "FAIL"; node "$t" | grep -E "FAIL|Error" | head -20; exit 1; fi
 done
 
+echo "== python tool tests =="
+for t in tools/update/test_*.py; do
+  printf '   %-28s ' "$(basename "$t" .py)"
+  if python3 "$t" >/dev/null 2>&1; then echo "ok"; else echo "FAIL"; python3 "$t" 2>&1 | grep -E "FAIL|Error" | head -20; exit 1; fi
+done
+
 echo "== asset validation (JSON + HTML) =="
 python3 tools/validate.py >/dev/null || { echo "   FAIL (run tools/validate.py)"; exit 1; }; echo "   ok"
 

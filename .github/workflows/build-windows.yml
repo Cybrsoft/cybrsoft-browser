@@ -72,6 +72,8 @@ jobs:
     outputs:
       version: ${{ steps.verify.outputs.version }}
       signed: ${{ steps.verify.outputs.signed }}
+      update: ${{ steps.update.outputs.update }}
+      update_outcome: ${{ steps.update.outcome }}
     env:
       MOZILLABUILD: C:\mozilla-build\
       MSYS2_PATH_TYPE: inherit
@@ -238,6 +240,43 @@ jobs:
         with:
           name: cybrsoft-installer
           path: C:/cb/engine/obj-cybrsoft-release/dist/cybrsoft-*.installer.exe
+          if-no-files-found: error
+          compression-level: 0
+
+      # In-browser updates (docs/UPDATES.md): a full update file signed with
+      # Cybrsoft's key and verified twice. If signing fails, the release still
+      # ships (setup .exe + zip) and its notes say there's no in-browser update.
+      - name: Build signed update file
+        id: update
+        continue-on-error: true
+        shell: pwsh
+        env:
+          MAR_KEY: ${{ secrets.MAR_SIGNING_KEY_PRIMARY }}
+          CYB_VERSION: ${{ needs.pre.outputs.cyb_version }}
+        run: |
+          if (-not $env:MAR_KEY) {
+            Write-Host "No MAR_SIGNING_KEY_PRIMARY secret: no in-browser update for this build (docs/UPDATES.md)."
+            "update=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          $key = Join-Path $env:RUNNER_TEMP "mar-signing-key.pem"
+          [IO.File]::WriteAllText($key, $env:MAR_KEY)
+          $keyPosix = $key -replace '\\', '/'
+          & $env:MOZBUILD_BASH -l -c ($env:CB_PRELUDE + " build/scripts/make-update.sh '$env:CYB_VERSION' '$keyPosix'")
+          if ($LASTEXITCODE -ne 0) { throw "update file failed (exit $LASTEXITCODE) — see the log above" }
+          "update=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Remove signing key
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP "mar-signing-key.pem")
+
+      - name: Upload update file
+        if: steps.update.outputs.update == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: cybrsoft-update
+          path: C:/cb/engine/obj-cybrsoft-release/dist/update/*.complete.mar
           if-no-files-found: error
           compression-level: 0
 
