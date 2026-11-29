@@ -27,6 +27,10 @@ ac_add_options --disable-parental-controls
 # --- Reproducibility / output ---
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-cybrsoft-release
 ac_add_options --enable-update-channel=release
+# Cybrsoft's own update channel: updates only from Cybrsoft-signed MARs made
+# for this channel (never Firefox's). See docs/UPDATES.md.
+ac_add_options MAR_CHANNEL_ID=cybrsoft-release
+ac_add_options ACCEPTED_MAR_CHANNEL_IDS=cybrsoft-release
 
 # --- Windows specifics ---
 # The MSVC/clang toolchain is provided by `mach bootstrap` + MozillaBuild.

@@ -135,6 +135,18 @@ if [ -d "${SRC}/theme-overrides" ]; then
   done < <(find "${SRC}/theme-overrides" -type f)
 fi
 
+# 1e) update-signing certificates: the updater (release channel) trusts
+# exactly the certs in release_{primary,secondary}.der. Replace Mozilla's with
+# Cybrsoft's, so only Cybrsoft-signed updates are accepted (docs/UPDATES.md).
+log "  - update-signing certificates"
+UC="${SRC}/update-certs"
+UPD="${ENGINE}/toolkit/mozapps/update/updater"
+for name in primary secondary; do
+  [ -f "${UC}/${name}.der" ] || die "missing ${CB_BRANDING_DIR}/update-certs/${name}.der — run the setup-update-signing workflow first (docs/UPDATES.md)"
+  [ -f "${UPD}/release_${name}.der" ] || die "updater cert target missing: toolkit/mozapps/update/updater/release_${name}.der (moved upstream?)"
+  cp "${UC}/${name}.der" "${UPD}/release_${name}.der"
+done
+
 # 2) brand.ftl — merge by message id
 log "  - brand.ftl (merge)"
 UP_FTL="${DEST}/locales/en-US/brand.ftl"

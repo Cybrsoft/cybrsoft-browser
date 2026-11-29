@@ -7,9 +7,10 @@
 pref("browser.startup.homepage", "chrome://cybrsoft/content/newtab.html");
 pref("cybrsoft.newtab.statsRange", "week");
 
-// Update endpoint is Cybrsoft's own signed-MAR server (placeholder; finalized
-// with blocker B4). NEVER Mozilla's, never an unverified source.
-// pref("app.update.url", "https://updates.cybrsoft.example/browser/%CHANNEL%/update.xml");
+// Updates: Cybrsoft's own feed. The updater only accepts MARs signed with
+// Cybrsoft's key (branding/cybrsoft/update-certs, docs/UPDATES.md); never
+// Mozilla's. The feed holds no per-user data and the request carries no ID.
+pref("app.update.url", "https://raw.githubusercontent.com/Cybrsoft/cybrsoft-browser/main/updates/release/update.xml");
 
 // No Mozilla telemetry/server identifiers are configured anywhere in this fork.
 

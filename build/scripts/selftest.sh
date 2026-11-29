@@ -78,6 +78,22 @@ check "real lock pins exactly uBlock Origin" \
   '[ "$(grep -vE "^\s*(#|$)" "${CB_ROOT}/config/extensions.lock" | awk "{print \$1}")" = "uBlock0@raymondhill.net" ]'
 rm -rf "${FX}"
 
+log "5) in-browser updates: signing identity + config"
+UK="${CB_ROOT}/.cache/selftest-keys"; rm -rf "${UK}"
+GEN="${CB_ROOT}/build/scripts/gen-update-keys.sh"
+check "gen-update-keys makes matching key + cert" \
+  'bash "${GEN}" "${UK}" >/dev/null 2>&1 &&
+   [ "$(openssl x509 -inform DER -in "${UK}/primary.der" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${UK}/primary.key.pem" -pubout 2>/dev/null)" ] &&
+   openssl x509 -inform DER -in "${UK}/secondary.der" -noout -text 2>/dev/null | grep -q "Public-Key: (4096 bit)" &&
+   [ "$(cat "${UK}/primary.pub.pem")" = "$(openssl pkey -in "${UK}/primary.key.pem" -pubout 2>/dev/null)" ]'
+check "gen-update-keys refuses a non-empty outdir" '! bash "${GEN}" "${UK}" >/dev/null 2>&1'
+rm -rf "${UK}"
+check "mozconfig sets cybrsoft-release channel ids" \
+  'grep -q "^ac_add_options MAR_CHANNEL_ID=cybrsoft-release$" "${CB_ROOT}/${CB_MOZCONFIG}" && grep -q "^ac_add_options ACCEPTED_MAR_CHANNEL_IDS=cybrsoft-release$" "${CB_ROOT}/${CB_MOZCONFIG}"'
+check "policies.json no longer disables app update" '! grep -q DisableAppUpdate "${CB_ROOT}/distribution/policies.json"'
+check "branding pref sets app.update.url to the feed" \
+  'grep -q "^pref(\"app.update.url\", \"https://raw.githubusercontent.com/Cybrsoft/cybrsoft-browser/main/updates/release/update.xml\");" "${CB_ROOT}/${CB_BRANDING_DIR}/pref/firefox-branding.js"'
+
 echo "------------------------------------------------------------"
 echo " selftest: ${pass} passed, ${fail} failed"
 echo "------------------------------------------------------------"

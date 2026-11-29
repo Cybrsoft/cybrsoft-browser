@@ -11,7 +11,6 @@
     "PasswordManagerEnabled": false,
     "OfferToSaveLogins": false,
     "DisableFirefoxAccounts": true,
-    "DisableAppUpdate": true,
     "DisableTelemetry": true,
     "DisableFirefoxStudies": true,
     "DisablePocket": true,
