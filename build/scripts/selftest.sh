@@ -17,6 +17,10 @@ log "1) config loads and derives source URL"
 check "CB_FIREFOX_VERSION set"      '[ -n "${CB_FIREFOX_VERSION}" ]'
 check "source URL ends in .tar.xz"  'case "${CB_SOURCE_URL}" in *.source.tar.xz) true;; *) false;; esac'
 
+log "1b) Cybrsoft version has release notes"
+check "CB_VERSION is major.minor.patch" 'printf "%s" "${CB_VERSION:-}" | grep -qE "^[0-9]+\.[0-9]+\.[0-9]+$"'
+check "CHANGELOG.md has a section for CB_VERSION" 'bash "${CB_ROOT}/build/scripts/release-notes.sh" >/dev/null 2>&1'
+
 log "2) series parsing skips comments/blanks; every listed patch exists"
 check "series has no comment/blank entries" '! read_series | grep -qE "^\s*(#|$)"'
 missing=0

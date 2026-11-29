@@ -35,17 +35,34 @@ concurrency:
 
 jobs:
   # Fast, free sanity check on Linux before spending any build minutes.
+  # Also settles the Cybrsoft version, and refuses to start a publishing build
+  # for a version that's already released (bump CB_VERSION + CHANGELOG.md).
   pre:
     runs-on: ubuntu-latest
+    outputs:
+      cyb_version: ${{ steps.ver.outputs.cyb_version }}
+      ff_version: ${{ steps.ver.outputs.ff_version }}
     steps:
       - uses: actions/checkout@v5
-      - name: Validate tooling + pin
+      - name: Validate tooling + pin + version
+        id: ver
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish_release }}
         run: |
+          set -euo pipefail
           bash -n build/scripts/*.sh
           . config/cybrsoft.conf
-          echo "Will build Firefox ${CB_FIREFOX_VERSION}${CB_UPSTREAM_CHANNEL}"
           test -f build/mozconfig.windows
+          bash build/scripts/release-notes.sh > /dev/null
+          echo "Will build Cybrsoft Browser ${CB_VERSION} from Firefox ${CB_FIREFOX_VERSION}${CB_UPSTREAM_CHANNEL}"
+          if [ "${PUBLISH}" = "true" ] && gh release view "v${CB_VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::Release v${CB_VERSION} already exists. Bump CB_VERSION in config/cybrsoft.conf and add a CHANGELOG.md section."
+            exit 1
+          fi
+          echo "cyb_version=${CB_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "ff_version=${CB_FIREFOX_VERSION}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: pre
@@ -226,19 +243,21 @@ jobs:
 
   # Publishes the plain .exe on the Releases page (runs on cheap Linux minutes).
   release:
-    needs: build
+    needs: [pre, build]
     if: ${{ inputs.publish_release }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
           path: out
       - name: Create pre-release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.pre.outputs.cyb_version }}
+          FF_VERSION: ${{ needs.build.outputs.version }}
           SIGNED: ${{ needs.build.outputs.signed }}
         run: |
           set -euo pipefail
@@ -248,14 +267,19 @@ jobs:
           mv "$exe" "out/Cybrsoft-Browser-${VERSION}-Setup.exe"
           mv "$zip" "out/Cybrsoft-Browser-${VERSION}-Portable.zip"
           ( cd out && sha256sum Cybrsoft-Browser-* > SHA256SUMS.txt )
-          tag="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          tag="v${VERSION}"
+          changes="$(bash build/scripts/release-notes.sh "${VERSION}")"
           if [ "${SIGNED}" = "true" ]; then
             signnote="Binaries are code-signed."
           else
             signnote="**Not code-signed yet.** Windows SmartScreen will say \"Windows protected your PC\" (click *More info → Run anyway*), and Microsoft Defender may flag it as an unknown app. See docs/SIGNING.md."
           fi
           cat > notes.md <<EOF
-          Test build of Cybrsoft Browser, built from Firefox ${VERSION}esr source.
+          ## What's new in ${VERSION}
+          ${changes}
+
+          ---
+          Based on Firefox ${FF_VERSION} ESR.
 
           **Download \`Cybrsoft-Browser-${VERSION}-Setup.exe\` and run it.**
           The portable zip is the same browser without installing.
@@ -266,6 +290,6 @@ jobs:
           Built by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from commit ${GITHUB_SHA}.
           EOF
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "Cybrsoft Browser ${VERSION} (test build ${GITHUB_RUN_NUMBER})" \
+            --title "Cybrsoft Browser ${VERSION}" \
             --notes-file notes.md \
             out/Cybrsoft-Browser-*-Setup.exe out/Cybrsoft-Browser-*-Portable.zip out/SHA256SUMS.txt
