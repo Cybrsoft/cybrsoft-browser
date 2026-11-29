@@ -23,14 +23,23 @@ const W = {
   STATE_COOKIES_BLOCKED_TRACKER: 0x20000000,
   STATE_LOADED_TRACKING_CONTENT: 0x2000,     // a "loaded", not blocked, flag
 };
-globalThis.Ci = { nsIWebProgressListener: W, nsICryptoHash: { SHA256: 4 }, nsITrackingDBService: {}, nsIRandomGenerator: {} };
+const TDB = { OTHER_COOKIES_BLOCKED_ID: 0, TRACKERS_ID: 1, TRACKING_COOKIES_ID: 2, CRYPTOMINERS_ID: 3, FINGERPRINTERS_ID: 4, SOCIAL_ID: 5, SUSPICIOUS_FINGERPRINTERS_ID: 6 };
+globalThis.Ci = { nsIWebProgressListener: W, nsICryptoHash: { SHA256: 4 }, nsITrackingDBService: TDB, nsIRandomGenerator: {} };
+const pad2 = n => String(n).padStart(2, "0");
+const localDay = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() - offset); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 globalThis.Cc = {
   "@mozilla.org/security/hash;1": { createInstance: () => {
     let h; return { init() { h = createHash("sha256"); }, update(b) { h.update(Buffer.from(b)); },
       finish() { return h.digest("latin1"); } };
   } },
   "@mozilla.org/tracking-db-service;1": { getService: () => ({
-    async getEventsByDateRange() { if (trackerDb.fail) throw new Error("db off"); return trackerDb.rows.map(n => ({ getResultByName: k => (k === "count" ? n : null) })); },
+    async getEventsByDateRange() {
+      if (trackerDb.fail) throw new Error("db off");
+      return trackerDb.rows.map(r => {
+        const row = typeof r === "number" ? { type: TDB.TRACKERS_ID, count: r, timestamp: localDay(0) } : r;
+        return { getResultByName: k => row[k] };
+      });
+    },
     async sumAllEvents() { if (trackerDb.fail) throw new Error("db off"); return trackerDb.total; },
     async getEarliestRecordedDate() { if (trackerDb.fail) throw new Error("db off"); return trackerDb.earliest; },
   }) },
@@ -38,6 +47,8 @@ globalThis.Cc = {
 globalThis.Services = {
   prefs: {
     getBoolPref: (k, d) => (prefs.has(k) ? prefs.get(k) : d),
+    getIntPref: (k, d) => (prefs.has(k) ? prefs.get(k) : d),
+    getStringPref: (k, d) => (prefs.has(k) ? prefs.get(k) : d),
     addObserver: (k, o) => prefObservers.push([k, o]),
   },
   obs: { addObserver: (o, t) => { if (!obsObservers.has(t)) obsObservers.set(t, []); obsObservers.get(t).push(o); } },
@@ -50,10 +61,12 @@ globalThis.IOUtils = {
   profileBeforeChange: { addBlocker() {} },
 };
 const fakeAboutNewTab = { newTabURL: "about:newtab" };
+let fakeUbo = { isActive: true };
 const fakes = {
   "resource:///modules/AboutNewTab.sys.mjs": { AboutNewTab: fakeAboutNewTab },
   "resource://gre/modules/PrivateBrowsingUtils.sys.mjs": { PrivateBrowsingUtils: { isWindowPrivate: w => !!w.private } },
   "resource://gre/modules/PlacesUtils.sys.mjs": { PlacesUtils: { observers: { addListener: (types, fn) => placesListeners.push([types, fn]) } } },
+  "resource://gre/modules/AddonManager.sys.mjs": { AddonManager: { getAddonByID: async id => (id === "uBlock0@raymondhill.net" ? fakeUbo : null) } },
   "resource://gre/modules/DeferredTask.sys.mjs": { DeferredTask: class { constructor(fn) { this.fn = fn; } arm() { this.armed = true; } async finalize() { if (this.armed) { this.armed = false; await this.fn(); } } } },
 };
 globalThis.ChromeUtils = {
@@ -159,6 +172,59 @@ ok(s.since === "2026-11-01", "since = earliest of tracker DB and counter");
 trackerDb.fail = true;
 s = await Stats.getSummary("week");
 ok(s.trackers === null && s.timeSavedMs === null && s.timeSavedText === null && typeof s.sites === "number", "tracker db failure -> null trackers, sites still shown");
+
+// ---- dashboard ----
+trackerDb = {
+  fail: false, total: 0, earliest: new Date(2026, 0, 1).getTime(),
+  rows: [
+    { type: TDB.TRACKERS_ID, count: 5, timestamp: localDay(0) },
+    { type: TDB.TRACKING_COOKIES_ID, count: 2, timestamp: localDay(0) },
+    { type: TDB.SUSPICIOUS_FINGERPRINTERS_ID, count: 1, timestamp: localDay(1) },
+    { type: TDB.FINGERPRINTERS_ID, count: 1, timestamp: localDay(1) },
+    { type: 99, count: 3, timestamp: localDay(2) },
+  ],
+};
+let d = await Stats.getDashboard("week");
+ok(d.range === "week" && d.series.buckets.length === 7, "dashboard week: 7 buckets");
+ok(d.series.byKind.tracker === 8 && d.series.byKind.cookie === 2 && d.series.byKind.fingerprinter === 2, "dashboard week sums by kind (suspicious fp -> fingerprinter)");
+ok(d.series.buckets[4].byKind.tracker === 3, "unknown type counts as tracker");
+ok(d.headline.trackers === 12 && d.headline.timeSavedMs === 600 && typeof d.headline.timeSavedText === "string", "headline from series");
+ok(d.headline.sites === (await SiteCounter.counts(7)).week, "week sites = 7-day count");
+ok(d.highlights.busiestDay.count === 7 && d.highlights.dailyAverage === 2, "highlights");
+ok(d.since === "2026-01-01", "since from tracker db earliest");
+d = await Stats.getDashboard("month");
+ok(d.series.buckets.length === 30 && d.headline.sites === (await SiteCounter.counts(30)).week, "month uses 30-day sites");
+d = await Stats.getDashboard("bogus");
+ok(d.range === "week", "unknown range falls back to week");
+
+// protections
+prefs.set("browser.contentblocking.category", "strict");
+prefs.set("dom.security.https_only_mode", true);
+prefs.set("network.trr.mode", 2);
+prefs.set("privacy.fingerprintingProtection", true);
+prefs.set("cookiebanners.service.mode", 1);
+fakeUbo = { isActive: true };
+let pr = (await Stats.getDashboard("week")).protections;
+ok(pr.map(p => p.id).join() === "tracking,https,dns,fingerprinting,ublock,cookiebanners", "protections: fixed order");
+ok(pr.every(p => p.on === true), "protections: all on");
+ok(pr.find(p => p.id === "tracking").detail === "Strict", "tracking detail Strict");
+fakeUbo = { isActive: false };
+pr = (await Stats.getDashboard("week")).protections;
+const ub = pr.find(p => p.id === "ublock");
+ok(ub.on === false && ub.link === "about:addons", "protections: ubo disabled");
+fakeUbo = null;
+ok((await Stats.getDashboard("week")).protections.find(p => p.id === "ublock").on === false, "protections: ubo missing");
+prefs.set("browser.contentblocking.category", "custom");
+prefs.set("network.trr.mode", 5);
+pr = (await Stats.getDashboard("week")).protections;
+ok(pr.find(p => p.id === "tracking").on === null && pr.find(p => p.id === "tracking").detail === "Custom", "tracking custom -> on null, Custom");
+ok(pr.find(p => p.id === "dns").on === false && pr.find(p => p.id === "dns").link === "about:preferences#privacy", "dns off with settings link");
+
+trackerDb.fail = true;
+d = await Stats.getDashboard("week");
+ok(d.headline.trackers === null && d.series === null && d.highlights === null && typeof d.headline.sites === "number" && d.protections.length === 6,
+   "tracker db failure -> null stats, sites and protections still there");
+trackerDb.fail = false;
 
 // corrupt file loads as empty
 files.set(STATS_PATH, "{not json");

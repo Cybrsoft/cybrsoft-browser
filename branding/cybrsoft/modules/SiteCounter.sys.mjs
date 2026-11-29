@@ -155,9 +155,16 @@ export const SiteCounter = {
     await this._saveNow();
   },
 
-  async counts() {
+  /** `week` = different sites in the last `days` days (7 or 30). */
+  async counts(days = 7) {
     await this._whenReady();
-    return { ...counts(this._state, dayKey(new Date())), since: this._state.since };
+    return { ...counts(this._state, dayKey(new Date()), days), since: this._state.since };
+  },
+
+  /** Different sites first seen per day (last 31 days), a copy. */
+  async daily() {
+    await this._whenReady();
+    return { ...this._state.daily };
   },
 
   _attach(win) {
