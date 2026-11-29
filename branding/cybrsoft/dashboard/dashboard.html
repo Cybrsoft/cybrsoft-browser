@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- Cybrsoft privacy dashboard: chrome://cybrsoft/content/dashboard.html,
+     served as about:protections (patches/0004). Data: modules/Stats.sys.mjs
+     getDashboard(). No remote resources, no inline script. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy dashboard</title>
+<link rel="stylesheet" href="dashboard.css">
+<script src="dashboard.js" defer></script>
+</head>
+<body data-state="loading">
+<main>
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#EE5A2F"/><g transform="translate(32 32) scale(1.45) translate(-69.2 -24.4)"><path d="M58.5 12 H72.8 A6.15 6.15 0 0 1 72.8 24.3 H58.5 M72.8 24.3 A6.25 6.25 0 0 1 72.8 36.8 H58.5" fill="none" stroke="#F0CD72" stroke-width="3.4"/></g></svg>
+      <h1>Privacy dashboard</h1>
+    </div>
+    <div class="ranges" role="radiogroup" aria-label="Time range">
+      <button type="button" role="radio" data-range="week" aria-checked="true">Week</button>
+      <button type="button" role="radio" data-range="month" aria-checked="false" tabindex="-1">Month</button>
+      <button type="button" role="radio" data-range="all" aria-checked="false" tabindex="-1">All time</button>
+    </div>
+  </header>
+  <p class="notice" id="notice" hidden></p>
+
+  <section class="headline" aria-label="Totals">
+    <div class="tile">
+      <span class="num" id="h-trackers"></span>
+      <span class="label">Trackers blocked by Cybrsoft</span>
+    </div>
+    <div class="tile" title="Estimated. Assumes each blocked tracker would have taken about 50 ms to load.">
+      <span class="num" id="h-time"></span>
+      <span class="label" id="h-time-label">Time saved <span class="est">estimated</span></span>
+    </div>
+    <div class="tile" title="Different sites where Cybrsoft blocked something">
+      <span class="num" id="h-sites"></span>
+      <span class="label">Sites protected</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="chart-title">
+    <div class="card-head">
+      <h2 id="chart-title">Blocked per day</h2>
+      <ul class="legend" id="legend" aria-label="Legend"></ul>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="tooltip" id="tooltip" role="status" hidden></div>
+    <button type="button" class="link-btn" id="table-toggle" aria-expanded="false" aria-controls="data-table">Show as table</button>
+    <table class="data" id="data-table" hidden></table>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="kinds-title">
+      <h2 id="kinds-title">By kind</h2>
+      <ul class="kinds" id="kinds"></ul>
+    </section>
+    <section class="card" aria-labelledby="hl-title">
+      <h2 id="hl-title">Highlights</h2>
+      <dl class="highlights" id="highlights"></dl>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="prot-title">
+    <h2 id="prot-title">What's protecting you</h2>
+    <ul class="protections" id="protections"></ul>
+  </section>
+
+  <section class="card how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How we count</h2>
+    <ul>
+      <li><b>Trackers blocked</b> comes from Firefox's tracking protection, counted on your computer. uBlock Origin blocks a lot more on top of this, but it doesn't share its counts, so they aren't included.</li>
+      <li><b>Time saved is an estimate:</b> 50 ms for each blocked tracker. Nothing measures the real time.</li>
+      <li><b>Sites protected</b> counts different sites where something was blocked. It's stored only in scrambled form, never as site names. Clearing your history deletes that list but keeps the totals. Private windows aren't counted.</li>
+      <li>Nothing on this page is sent anywhere.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
