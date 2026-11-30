@@ -33,7 +33,13 @@ stage "mach build (GeckoView from Mozilla artifacts)"
 ./mach build
 
 stage "gradle assembleRelease"
-./mach gradle :fenix:assembleRelease -PdisableDebugSigning
+# Memory: CI runners have 16 GB. Stop the Gradle daemon left by "mach build",
+# compile Kotlin inside Gradle (no second multi-GB Kotlin daemon), and run at
+# most 2 tasks at once. Run 1 was killed for lack of memory without this.
+./mach gradle --stop >/dev/null 2>&1 || true
+free -m | sed 's/^/    /'
+./mach gradle --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
+  :fenix:assembleRelease -PdisableDebugSigning
 df -h "${SRC}" | tail -1
 
 stage "find APK"

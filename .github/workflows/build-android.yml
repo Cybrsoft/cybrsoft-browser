@@ -33,22 +33,39 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Free disk space
+      - name: Free disk space, add swap
         run: |
-          df -h /
+          df -h / /mnt || true
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
             /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/share/powershell \
             /usr/share/swift /usr/local/julia* || true
-          df -h /
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          # Firefox's Gradle setup asks for a 7 GB heap; the runner has 16 GB RAM.
+          # Extra swap keeps the final packaging step from running the machine
+          # out of memory (run 1 was killed there).
+          sudo fallocate -l 12G /swap-cybrsoft && sudo chmod 600 /swap-cybrsoft \
+            && sudo mkswap /swap-cybrsoft >/dev/null && sudo swapon /swap-cybrsoft || echo "extra swap not added"
+          free -m
+          df -h / /mnt || true
 
       - name: Build APK
         id: build
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
-          bash android/scripts/build.sh 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          log="$RUNNER_TEMP/android-build.log"; : > "$log"
+          # Memory sample every minute, status report every 5 minutes.
+          ( while sleep 60; do
+              free -m | awk -v t="$(date -u +%H:%M)" '/^Mem:/{m=$3"/"$2} /^Swap:/{s=$3} END{print "[mem] " t " " m " swap " s}' >> "$log"
+            done ) &
+          p1=$!
+          ( while sleep 300; do bash android/scripts/ci-status.sh running "$log" >/dev/null 2>&1; done ) &
+          p2=$!
+          trap 'kill $p1 $p2 2>/dev/null || true' EXIT
+          bash android/scripts/build.sh 2>&1 | tee -a "$log"
 
       - name: Upload APK
         if: steps.build.outcome == 'success'
@@ -102,33 +119,4 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           PUBLISH: ${{ steps.publish.outcome }}
           RELEASE: ${{ steps.publish.outputs.release }}
-        run: |
-          set -uo pipefail
-          log="$RUNNER_TEMP/android-build.log"
-          d="$RUNNER_TEMP/status"; rm -rf "$d"; mkdir -p "$d"
-          {
-            echo "# build-android status"
-            echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (attempt ${GITHUB_RUN_ATTEMPT})"
-            echo "- commit: ${GITHUB_SHA}"
-            echo "- finished: $(date -u +%FT%TZ)"
-            echo "- build: ${BUILD}"
-            echo "- publish: ${PUBLISH:-skipped} ${RELEASE:-}"
-            echo "- last stage: $(grep '^=== STAGE:' "$log" 2>/dev/null | tail -n1 | sed 's/^=== STAGE: //')"
-            echo
-            echo "## Errors (grep)"
-            echo '```'
-            grep -nE "(^|[^a-z])(error|FAILURE|failed|Exception|What went wrong)" "$log" 2>/dev/null | grep -v "^.*warning" | tail -n 60
-            echo '```'
-            echo
-            echo "## Last 200 log lines"
-            echo '```'
-            tail -n 200 "$log" 2>/dev/null
-            echo '```'
-          } > "$d/status.md"
-          ls out/ > "$d/out-files.txt" 2>/dev/null || true
-          cd "$d"
-          git init -q -b ci/android-status
-          git config user.name "Cybrsoft CI"
-          git config user.email "273514969+BenDaDev@users.noreply.github.com"
-          git add -A && git commit -q -m "build-android ${GITHUB_RUN_ID}: build=${BUILD}"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/android-status
+        run: bash android/scripts/ci-status.sh "finished (build ${BUILD})" "$RUNNER_TEMP/android-build.log"
