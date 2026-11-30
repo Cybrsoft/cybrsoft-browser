@@ -1,4 +1,8 @@
-# ONE-TIME: create Cybrsoft's update-signing keys (docs/UPDATES.md).
+# ONE-TIME: create Cybrsoft's signing keys (docs/UPDATES.md):
+#   - desktop update-signing keys (MAR_SIGNING_KEY_PRIMARY / _SECONDARY)
+#   - the Android app signing key (ANDROID_KEYSTORE_B64 / _PASSWORD)
+# Each group is created only if it doesn't exist yet; existing keys are never
+# replaced.
 #
 # The private keys are generated on GitHub's runner, stored straight into repo
 # secrets (MAR_SIGNING_KEY_PRIMARY / _SECONDARY) and shredded. Only the public
@@ -35,15 +39,23 @@ jobs:
             echo "::error::Add the UPDATE_SETUP_TOKEN secret first (docs/UPDATES.md)."; exit 1
           fi
           existing="$(gh secret list --repo "$R" --json name --jq '.[].name')"
-          for s in MAR_SIGNING_KEY_PRIMARY MAR_SIGNING_KEY_SECONDARY; do
-            if printf '%s\n' "$existing" | grep -qx "$s"; then
-              echo "::error::$s already exists. Refusing to replace update-signing keys (installed browsers trust the current ones)."; exit 1
-            fi
-          done
-          if [ -e branding/cybrsoft/update-certs/primary.der ]; then
+          has() { printf '%s\n' "$existing" | grep -qx "$1"; }
+          mar=yes; android=yes
+          if has MAR_SIGNING_KEY_PRIMARY || has MAR_SIGNING_KEY_SECONDARY; then
+            echo "Update-signing keys already exist: leaving them alone."; mar=no
+          elif [ -e branding/cybrsoft/update-certs/primary.der ]; then
             echo "::error::update-certs already committed but secrets missing — see docs/UPDATES.md (key recovery)."; exit 1
           fi
-      - name: Generate keys and store the private halves as secrets
+          if has ANDROID_KEYSTORE_B64; then
+            echo "Android signing key already exists: leaving it alone."; android=no
+          fi
+          if [ "$mar" = no ] && [ "$android" = no ]; then
+            echo "::notice::All keys already exist. Nothing to do."
+          fi
+          echo "MAKE_MAR=$mar" >> "$GITHUB_ENV"
+          echo "MAKE_ANDROID=$android" >> "$GITHUB_ENV"
+      - name: Generate update-signing keys and store the private halves as secrets
+        if: env.MAKE_MAR == 'yes'
         env:
           GH_TOKEN: ${{ secrets.UPDATE_SETUP_TOKEN }}
           R: ${{ github.repository }}
@@ -56,7 +68,24 @@ jobs:
           mkdir -p branding/cybrsoft/update-certs
           cp "$K"/primary.der "$K"/secondary.der "$K"/primary.pub.pem "$K"/secondary.pub.pem branding/cybrsoft/update-certs/
           ls -la branding/cybrsoft/update-certs
+      - name: Generate the Android signing key and store it as secrets
+        if: env.MAKE_ANDROID == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_SETUP_TOKEN }}
+          R: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          K="$RUNNER_TEMP/update-keys"; mkdir -p "$K"; chmod 700 "$K"
+          pass="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+          keytool -genkeypair -keystore "$K/android.jks" -storepass "$pass" -keypass "$pass" -alias cybrsoft \
+            -keyalg RSA -keysize 4096 -validity 36500 -dname "O=Cybrsoft, CN=Cybrsoft Browser for Android" >/dev/null 2>&1
+          base64 -w0 "$K/android.jks" | gh secret set ANDROID_KEYSTORE_B64 --repo "$R"
+          printf '%s' "$pass" | gh secret set ANDROID_KEYSTORE_PASSWORD --repo "$R"
+          keytool -list -v -keystore "$K/android.jks" -storepass "$pass" -alias cybrsoft | grep -E "SHA256:" | head -n1
+          echo "Android signing key stored (the SHA-256 above is the public certificate fingerprint)."
+
       - name: Commit the public certificates
+        if: env.MAKE_MAR == 'yes'
         run: |
           set -euo pipefail
           git config user.name "Cybrsoft"

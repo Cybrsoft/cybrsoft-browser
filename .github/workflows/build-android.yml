@@ -1,0 +1,134 @@
+# Cybrsoft Browser for Android — build the APK and publish it.
+#
+# Runs on every push to main that touches android/ (or this file), or by hand.
+# Builds Firefox for Android at android/config.sh FENIX_TAG with Cybrsoft's
+# branding and privacy edits, on top of Mozilla's prebuilt engine parts for
+# that exact revision ("artifact mode"). Publishes a GitHub pre-release
+# android-v<CB_ANDROID_VERSION> with the signed APK (once per version).
+#
+# Every run writes its result to branch ci/android-status (status.md: result,
+# stage reached, end of the log), so the build can be followed without the
+# web UI.
+
+name: build-android
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/share/powershell \
+            /usr/share/swift /usr/local/julia* || true
+          df -h /
+
+      - name: Build APK
+        id: build
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          bash android/scripts/build.sh 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+
+      - name: Upload APK
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: cybrsoft-android
+          path: out/
+          if-no-files-found: error
+
+      - name: Publish pre-release
+        id: publish
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          . android/config.sh
+          tag="android-v${CB_ANDROID_VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release=exists: $tag (bump CB_ANDROID_VERSION to publish a new one)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changes="$(awk -v v="${CB_ANDROID_VERSION}" '/^## /{if(f)exit; split($0,a," "); if(a[2]==v){f=1;next}} f' android/CHANGELOG.md)"
+          if [ "${TEMP_KEY:-}" = "1" ]; then
+            keynote="**Test build signed with a temporary key.** Once Cybrsoft's permanent Android key is set up (docs/UPDATES.md one-time setup), later builds use it, and you'll need to uninstall this one first."
+          else
+            keynote="Signed with Cybrsoft's Android key."
+          fi
+          cat > notes.md <<EOF
+          ## What's in ${CB_ANDROID_VERSION}
+          ${changes}
+
+          ---
+          Based on Firefox for Android (\`${FENIX_TAG}\`).
+
+          **Install:** download \`Cybrsoft-Browser-Android-${CB_ANDROID_VERSION}-arm64.apk\` on your phone, open it, and allow installing from your browser/files app when Android asks.
+
+          ${keynote}
+
+          This is a test build, not a stable release. Built by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from commit ${GITHUB_SHA}.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Cybrsoft Browser for Android ${CB_ANDROID_VERSION}" --notes-file notes.md \
+            out/Cybrsoft-Browser-Android-*.apk out/SHA256SUMS-android.txt
+          echo "release=published: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Report status to branch ci/android-status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ steps.build.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          RELEASE: ${{ steps.publish.outputs.release }}
+        run: |
+          set -uo pipefail
+          log="$RUNNER_TEMP/android-build.log"
+          d="$RUNNER_TEMP/status"; rm -rf "$d"; mkdir -p "$d"
+          {
+            echo "# build-android status"
+            echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (attempt ${GITHUB_RUN_ATTEMPT})"
+            echo "- commit: ${GITHUB_SHA}"
+            echo "- finished: $(date -u +%FT%TZ)"
+            echo "- build: ${BUILD}"
+            echo "- publish: ${PUBLISH:-skipped} ${RELEASE:-}"
+            echo "- last stage: $(grep '^=== STAGE:' "$log" 2>/dev/null | tail -n1 | sed 's/^=== STAGE: //')"
+            echo
+            echo "## Errors (grep)"
+            echo '```'
+            grep -nE "(^|[^a-z])(error|FAILURE|failed|Exception|What went wrong)" "$log" 2>/dev/null | grep -v "^.*warning" | tail -n 60
+            echo '```'
+            echo
+            echo "## Last 200 log lines"
+            echo '```'
+            tail -n 200 "$log" 2>/dev/null
+            echo '```'
+          } > "$d/status.md"
+          ls out/ > "$d/out-files.txt" 2>/dev/null || true
+          cd "$d"
+          git init -q -b ci/android-status
+          git config user.name "Cybrsoft CI"
+          git config user.email "273514969+BenDaDev@users.noreply.github.com"
+          git add -A && git commit -q -m "build-android ${GITHUB_RUN_ID}: build=${BUILD}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/android-status
