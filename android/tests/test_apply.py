@@ -30,5 +30,19 @@ with tempfile.TemporaryDirectory() as t:
         ok(False, "overlay into a tree without the release res folders fails")
     except SystemExit as e:
         ok("missing" in str(e), "overlay into a tree without the release res folders fails")
+overlay_java = os.path.join(HERE, "..", "overlay", "mobile", "android", "fenix", "app", "src", "main", "java",
+                            "org", "mozilla", "fenix", "onboarding")
+for name in ("CybrsoftSetup.kt", "CybrsoftPrivacy.kt", "CybrsoftBundledAddons.kt"):
+    ok(os.path.isfile(os.path.join(overlay_java, name)), f"overlay has {name}")
+build_sh = open(os.path.join(HERE, "..", "scripts", "build.sh")).read()
+ok("fetch-extensions.sh" in build_sh and "assets/extensions" in build_sh, "build bundles uBlock Origin and checks it is in the APK")
+
+# Optional: check every edit against a real Firefox source tree (CB_ANDROID_SRC=path).
+src = os.environ.get("CB_ANDROID_SRC")
+if src:
+    for rel, what, old, _, count in apply.EDITS:
+        path = os.path.join(src, rel)
+        found = open(path, encoding="utf-8").read().count(old) if os.path.isfile(path) else -1
+        ok(found == count, f"real tree: {what} ({found}/{count})")
 print(f"{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

@@ -3,8 +3,9 @@
 
 Usage: apply-cybrsoft.py <firefox source dir>
 
-1. Copies android/overlay/** over the tree (name, icons, logo; see
-   tools/android/build-assets.py).
+1. Copies android/overlay/** over the tree: name, icons, logo (see
+   tools/android/build-assets.py) and the Cybrsoft setup / uBlock Origin code
+   (overlay/.../org/mozilla/fenix/onboarding/Cybrsoft*.kt).
 2. Applies exact text edits below. Every edit must match exactly the number of
    times stated, or the script fails, naming the file and edit. So a Mozilla
    change can't silently undo a Cybrsoft setting.
@@ -16,7 +17,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANDROID = os.path.dirname(HERE)
 FENIX_APP = "mobile/android/fenix/app"
-SETTINGS = f"{FENIX_APP}/src/main/java/org/mozilla/fenix/utils/Settings.kt"
+FENIX_SRC = f"{FENIX_APP}/src/main/java/org/mozilla/fenix"
+SETTINGS = f"{FENIX_SRC}/utils/Settings.kt"
+HOME_ACTIVITY = f"{FENIX_SRC}/HomeActivity.kt"
+FENIX_APPLICATION = f"{FENIX_SRC}/FenixApplication.kt"
+CORE = f"{FENIX_SRC}/components/Core.kt"
+ONBOARDING_FRAGMENT = f"{FENIX_SRC}/onboarding/OnboardingFragment.kt"
+WEBEXT_SUPPORT = ("mobile/android/android-components/components/support/webextensions/src/main/java/"
+                  "mozilla/components/support/webextensions/WebExtensionSupport.kt")
 
 # (file, description, old, new, expected count)
 EDITS = [
@@ -56,6 +64,82 @@ EDITS = [
     (SETTINGS, "no sponsored suggestions",
      "            key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),\n            defaultValue = { enableFxSuggest },\n",
      "            key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),\n            defaultValue = { false },\n", 1),
+    # --- Firefox's follow-up prompts off (Terms of Use sheet, cards spread over later days) ---
+    (SETTINGS, "no Terms of Use prompt",
+     "            key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_enabled),\n            default = { FxNimbus.features.termsOfUsePrompt.value().enabled },\n",
+     "            key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_enabled),\n            default = { false },\n", 1),
+    (SETTINGS, "no continuous onboarding",
+     "            key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_enabled),\n            default = { FxNimbus.features.continuousOnboarding.value().enabled },\n",
+     "            key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_enabled),\n            default = { false },\n", 1),
+    (HOME_ACTIVITY, "no marketing notification channel or message notifications",
+     "            // Register the [MARKETING_CHANNEL_ID] channel so that it appears in the Android Settings App.\n"
+     "            ensureMarketingChannelExists(applicationContext)\n"
+     "            if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {\n"
+     "                MessageNotificationWorker.setMessageNotificationWorker(applicationContext)\n"
+     "            } else {\n"
+     "                MessageNotificationWorker.cancelMessageNotificationWorker(applicationContext)\n"
+     "            }\n",
+     "            // Cybrsoft: no marketing notification channel and no message notifications.\n"
+     "            MessageNotificationWorker.cancelMessageNotificationWorker(applicationContext)\n", 1),
+    # --- Cybrsoft setup instead of Firefox's first-run cards (onboarding/CybrsoftSetup.kt) ---
+    (ONBOARDING_FRAGMENT, "setup shows even when Firefox has no cards to show",
+     "        if (pagesToDisplay.isEmpty()) {\n"
+     "            // do not continue if there's no onboarding pages to display\n"
+     "            onFinish(null)\n"
+     "        }\n",
+     "        // Cybrsoft: the Cybrsoft setup always shows; Firefox's cards aren't used.\n", 1),
+    (ONBOARDING_FRAGMENT, "Cybrsoft setup screen replaces Firefox's cards",
+     "    private fun ScreenContent() {\n        OnboardingScreen(\n",
+     "    private fun ScreenContent() {\n"
+     "        CybrsoftSetupScreen(onFinished = { openPrivacySettings -> onCybrsoftSetupFinished(openPrivacySettings) })\n"
+     "    }\n"
+     "\n"
+     "    private fun onCybrsoftSetupFinished(openPrivacySettings: Boolean) {\n"
+     "        onFinish(null)\n"
+     "        if (openPrivacySettings) {\n"
+     "            try {\n"
+     "                findNavController().navigate(R.id.action_global_trackingProtectionFragment)\n"
+     "            } catch (e: IllegalArgumentException) {\n"
+     "                logger.error(\"Cybrsoft setup: could not open privacy settings\", e)\n"
+     "            }\n"
+     "        }\n"
+     "    }\n"
+     "\n"
+     "    // Firefox's own first-run cards: kept so the rest of this file compiles, never shown.\n"
+     "    @Composable\n"
+     "    @Suppress(\"LongMethod\", \"UnusedPrivateMember\")\n"
+     "    private fun FirefoxScreenContent() {\n        OnboardingScreen(\n", 1),
+    (CORE, "Cybrsoft privacy level re-applied when the engine starts",
+     "            FxNimbus.features.baselineFpp.value(),\n        )\n\n",
+     "            FxNimbus.features.baselineFpp.value(),\n        )\n"
+     "        org.mozilla.fenix.onboarding.CybrsoftPrivacy.applyTo(context, defaultSettings)\n\n", 1),
+    # --- bundled uBlock Origin (onboarding/CybrsoftBundledAddons.kt, assets/extensions) ---
+    (FENIX_APPLICATION, "install bundled uBlock Origin once extensions are loaded",
+     "                    subscribeForNewAddonsIfNeeded(components.supportedAddonsChecker, extensions)\n                },\n",
+     "                    subscribeForNewAddonsIfNeeded(components.supportedAddonsChecker, extensions)\n"
+     "                    org.mozilla.fenix.onboarding.CybrsoftBundledAddons.installOnce(this@FenixApplication)\n"
+     "                },\n", 1),
+    (WEBEXT_SUPPORT, "list of add-ons the app installs itself",
+     "    val installedExtensions = ConcurrentHashMap<String, WebExtension>()\n",
+     "    val installedExtensions: ConcurrentHashMap<String, WebExtension> = ConcurrentHashMap()\n\n"
+     "    /**\n"
+     "     * Cybrsoft: IDs of add-ons the app installs itself (the bundled uBlock Origin). Their install\n"
+     "     * permission prompt is accepted, private tabs included, and no \"added\" dialog is shown.\n"
+     "     */\n"
+     "    val silentInstallIds: MutableSet<String> = ConcurrentHashMap.newKeySet()\n", 1),
+    (WEBEXT_SUPPORT, "accept the permission prompt of the app's own installs",
+     "                    onConfirm: (PermissionPromptResponse) -> Unit,\n                ) {\n                    store.dispatch(\n",
+     "                    onConfirm: (PermissionPromptResponse) -> Unit,\n                ) {\n"
+     "                    if (silentInstallIds.contains(extension.id)) {\n"
+     "                        onConfirm(PermissionPromptResponse(isPermissionsGranted = true, isPrivateModeGranted = true))\n"
+     "                        return\n"
+     "                    }\n"
+     "                    store.dispatch(\n", 1),
+    (WEBEXT_SUPPORT, "no \"added\" dialog for the app's own installs",
+     "                    val shouldDispatchAction = !installedExtensions.containsKey(extension.id) && !extension.isBuiltIn()\n",
+     "                    val isSilent = silentInstallIds.remove(extension.id)\n"
+     "                    val shouldDispatchAction =\n"
+     "                        !isSilent && !installedExtensions.containsKey(extension.id) && !extension.isBuiltIn()\n", 1),
 ]
 
 

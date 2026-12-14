@@ -25,6 +25,10 @@ tool, rather than a home-grown blocking engine (ARCHITECTURE §6.1).
   installs it into each profile on start-up (new and existing profiles), once:
   if the user removes it, it stays removed. It has no custom update URL, so it
   updates through addons.mozilla.org like any AMO install.
+- **Android:** the same file is put in the APK's assets
+  (`android/scripts/build.sh`) and installed once on first start, also
+  allowed in private tabs (`CybrsoftBundledAddons.kt`). Removal is respected
+  the same way.
 - **Filter lists:** uBlock Origin's own defaults (already include EasyPrivacy,
   uBlock Privacy, badware and malware lists). We don't preset lists through
   uBO's admin settings: its `toOverwrite.filterLists` is re-applied on every

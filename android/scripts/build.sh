@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build Cybrsoft Browser for Android on a Linux CI runner.
 #   1. shallow-clone Mozilla's Firefox source at FENIX_TAG
-#   2. apply Cybrsoft branding + privacy edits (apply-cybrsoft.py)
+#   2. apply Cybrsoft branding + privacy edits (apply-cybrsoft.py), add uBlock Origin
 #   3. ./mach bootstrap (Android SDK, JDK) for artifact mode
 #   4. ./mach build  (GeckoView from Mozilla's prebuilt parts for this revision)
 #   5. ./mach gradle :fenix:assembleRelease (unsigned release APK)
@@ -23,6 +23,14 @@ df -h "${SRC}" | tail -1
 
 stage "apply Cybrsoft edits"
 python3 "${REPO}/android/scripts/apply-cybrsoft.py" "${SRC}"
+
+stage "bundle uBlock Origin (pinned, hash-checked: config/extensions.lock)"
+# Same file desktop ships. fetch-extensions.sh fails on any download or SHA-256 mismatch.
+bash "${REPO}/build/scripts/fetch-extensions.sh" "${REPO}/config/extensions.lock" "${REPO}/.cache/extensions"
+ASSETS="${SRC}/mobile/android/fenix/app/src/main/assets/extensions"
+mkdir -p "${ASSETS}"
+cp "${REPO}/.cache/extensions/${CB_UBLOCK_ID}.xpi" "${ASSETS}/${CB_UBLOCK_ID}.xpi"
+ls -l "${ASSETS}" | sed 's/^/    /'
 export MOZCONFIG="${REPO}/android/mozconfig"
 cd "${SRC}"
 
@@ -49,6 +57,13 @@ apk=""
 for a in "${apks[@]}"; do case "$a" in *arm64*|*universal*) apk="$a"; break;; esac; done
 [ -n "${apk}" ] || apk="${apks[0]:-}"
 [ -n "${apk}" ] || { echo "no release APK produced"; exit 1; }
+
+stage "check uBlock Origin is in the APK"
+want="$(awk -v id="${CB_UBLOCK_ID}" '$1==id {print $4}' "${REPO}/config/extensions.lock")"
+got="$(unzip -p "${apk}" "assets/extensions/${CB_UBLOCK_ID}.xpi" | sha256sum | awk '{print $1}')"
+echo "    want ${want}"
+echo "    got  ${got}"
+[ -n "${want}" ] && [ "${got}" = "${want}" ] || { echo "uBlock Origin missing from the APK or not the pinned file"; exit 1; }
 
 stage "sign APK"
 mkdir -p "${OUT}"
