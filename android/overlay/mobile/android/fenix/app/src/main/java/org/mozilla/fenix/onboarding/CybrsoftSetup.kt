@@ -61,7 +61,7 @@ import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.availableSearchEngines
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.feature.search.ext.createSearchEngine
-import mozilla.components.support.base.log.setupLogger.Logger
+import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
 
